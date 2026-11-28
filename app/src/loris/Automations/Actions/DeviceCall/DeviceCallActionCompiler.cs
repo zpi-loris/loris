@@ -1,5 +1,4 @@
 using Loris.Data;
-using Loris.Logging;
 using Loris.Models;
 using Loris.Protocol;
 using loris.Services;
@@ -66,7 +65,6 @@ public class DeviceCallActionCompiler(
             (FuncArgType.Bool, bool) => true,
             (FuncArgType.String, string) => true,
             (FuncArgType.Void, null) => true,
-            (FuncArgType.Unspecified, _) => true,
             _ => false,
         };
 
