@@ -86,5 +86,5 @@ public class AutomationsController(IAutomationService service) : ControllerBase
     [HttpGet]
     [ProducesSuccess]
     public async Task<IEnumerable<AutomationDto>> GetCurrent(CancellationToken ct) =>
-        throw new NotImplementedException();
+        await _service.GetAppliedAsync(ct);
 }

@@ -1,4 +1,5 @@
 using Loris.Automations;
+using Loris.Results;
 
 namespace Loris.Services;
 
@@ -28,6 +29,13 @@ public interface IAutomationService
     public Task<IReadOnlyList<AutomationError>> ApplyAsync(
         IReadOnlyList<AutomationDto> rules,
         bool force = false,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Returns currently applied automations that are saved in the database.
+    /// </summary>
+    public Task<IEnumerable<AutomationDto>> GetAppliedAsync(
         CancellationToken cancellationToken = default
     );
 }

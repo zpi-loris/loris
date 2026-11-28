@@ -53,7 +53,7 @@ public class PreStartupAutomationJob(
         {
             try
             {
-                list.Add(ToDto(automation));
+                list.Add(AutomationDto.FromModel(automation, _jsonOptions));
             }
             catch (Exception ex)
             {
@@ -61,17 +61,6 @@ public class PreStartupAutomationJob(
             }
         }
         return list;
-    }
-
-    private AutomationDto ToDto(Automation automation)
-    {
-        return new AutomationDto(
-            automation.AutomationId,
-            automation.Name,
-            JsonSerializer.Deserialize<ITriggerDto[]>(automation.Triggers, _jsonOptions)!,
-            JsonSerializer.Deserialize<IConditionDto[]>(automation.Conditions, _jsonOptions)!,
-            JsonSerializer.Deserialize<IActionDto[]>(automation.Actions, _jsonOptions)!
-        );
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
