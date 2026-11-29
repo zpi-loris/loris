@@ -21,21 +21,21 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
 
         var device = await ctx
             .Devices.Where(d => d.DeviceStatus == DeviceStatus.ACTIVE)
-            .SingleOrDefaultAsync(d => d.FriendlyName == dto.Device, cancellationToken);
+            .SingleOrDefaultAsync(d => d.FriendlyName == dto.DeviceFriendlyName, cancellationToken);
 
         if (device is null)
         {
             return BlockValidationResult.Failure([
                 new BlockError(
-                    nameof(dto.Device),
-                    dto.Device,
+                    nameof(dto.DeviceFriendlyName),
+                    dto.DeviceFriendlyName,
                     "There is no device with given Friendly Name"
                 ),
             ]);
         }
 
         var sensor = await ctx.Sensors.SingleOrDefaultAsync(
-            s => s.DeviceId == device.DeviceId && s.Name == dto.Sensor,
+            s => s.DeviceId == device.DeviceId && s.Name == dto.SensorName,
             cancellationToken
         );
 
@@ -43,9 +43,9 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
         {
             return BlockValidationResult.Failure([
                 new BlockError(
-                    nameof(dto.Sensor),
-                    dto.Sensor,
-                    $"[{dto.Device}] device does not have sensor called [{dto.Sensor}]"
+                    nameof(dto.SensorName),
+                    dto.SensorName,
+                    $"[{dto.DeviceFriendlyName}] device does not have sensor called [{dto.SensorName}]"
                 ),
             ]);
         }

@@ -28,21 +28,21 @@ public class DeviceCallActionCompiler(
 
         var device = await ctx
             .Devices.Where(d => d.DeviceStatus == DeviceStatus.ACTIVE)
-            .SingleOrDefaultAsync(d => d.FriendlyName == dto.Device, cancellationToken);
+            .SingleOrDefaultAsync(d => d.FriendlyName == dto.DeviceFriendlyName, cancellationToken);
 
         if (device is null)
         {
             return BlockValidationResult.Failure([
                 new BlockError(
-                    nameof(dto.Device),
-                    dto.Device,
+                    nameof(dto.DeviceFriendlyName),
+                    dto.DeviceFriendlyName,
                     "There is no device with given Friendly Name"
                 ),
             ]);
         }
 
         var function = await ctx.Functions.SingleOrDefaultAsync(
-            f => f.DeviceId == device.DeviceId && f.Name == dto.Function,
+            f => f.DeviceId == device.DeviceId && f.Name == dto.FunctionName,
             cancellationToken
         );
 
@@ -50,9 +50,9 @@ public class DeviceCallActionCompiler(
         {
             return BlockValidationResult.Failure([
                 new BlockError(
-                    nameof(dto.Function),
-                    dto.Function,
-                    $"[{dto.Device}] device does not have function called [{dto.Function}]"
+                    nameof(dto.FunctionName),
+                    dto.FunctionName,
+                    $"[{dto.DeviceFriendlyName}] device does not have function called [{dto.FunctionName}]"
                 ),
             ]);
         }

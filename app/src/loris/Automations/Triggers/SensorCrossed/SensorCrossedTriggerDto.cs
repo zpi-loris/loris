@@ -3,11 +3,13 @@ using Loris.Json;
 
 namespace Loris.Automations.Triggers.SensorCrossed;
 
-public record SensorCrossedTriggerDto : ITriggerDto
+public record SensorCrossedTriggerDto : ITriggerDto, IDeviceSensorBlockDto
 {
-    public required string Device { get; init; }
+    [JsonPropertyName("device")]
+    public required string DeviceFriendlyName { get; init; }
 
-    public required string Sensor { get; init; }
+    [JsonPropertyName("sensor")]
+    public required string SensorName { get; init; }
 
     [JsonOneOfTypes(typeof(int), typeof(float))]
     public required object Value { get; init; }
