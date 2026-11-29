@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Loris.Auth;
 using Loris.Background;
 using Loris.Channels;
 using Loris.Data;
@@ -8,13 +9,16 @@ using loris.Extensions;
 using Loris.Extensions;
 using Loris.Jobs;
 using Loris.Json;
+using Loris.Models;
 using Loris.MQTT.Client;
 using loris.Services;
 using Loris.Services;
-using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
+// I was unaware that this implicitly sets up UseRouting and UseEndpoints
+// middleware consequently at the beginning and the end of the middleware pipeline
 var builder = WebApplication.CreateBuilder(args);
 
 var socketPath = Path.Combine("/", "run", "loris", "loris.socket");
@@ -48,6 +52,7 @@ builder.Services.AddChannels();
 // Pre startup tasks.
 // ORDER IS IMPORTANT
 //
+builder.Services.AddHostedService<PreStartupAdminSeederJob>();
 builder.Services.AddHostedService<PreStartupAutomationJob>();
 builder.Services.AddHostedService<PreStartupStateCacheJob>();
 
@@ -97,6 +102,42 @@ builder.Services.Configure<RouteOptions>(options =>
     options.LowercaseUrls = true;
 });
 
+builder
+    .Services.AddIdentity<User, UserRole>(options =>
+    {
+        // identity user
+        options.User.RequireUniqueEmail = false;
+
+        // paswords
+        options.Password.RequiredLength = 8;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireDigit = true;
+        options.Password.RequireNonAlphanumeric = false;
+
+        // sign-in
+        options.SignIn.RequireConfirmedAccount = false;
+        options.SignIn.RequireConfirmedEmail = false;
+        options.SignIn.RequireConfirmedPhoneNumber = false;
+    })
+    .AddEntityFrameworkStores<LorisDbContext>();
+
+builder
+    .Services.AddAuthorizationBuilder()
+    .AddPolicy(
+        "AdminOnly",
+        policy => policy.RequireAuthenticatedUser().RequireRole(Role.Admin.ToString())
+    )
+    .AddFallbackPolicy(
+        "AllUsers",
+        policy =>
+            policy
+                .RequireAuthenticatedUser()
+                .RequireRole(Role.Admin.ToString(), Role.Viewer.ToString())
+    );
+
+builder.Services.AddSingleton<IAuthorizationHandler, SocketPermissiveAuthorizationHandler>();
+
 var app = builder.Build();
 
 // development open api and docs serving
@@ -110,7 +151,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// app.UseHttpsRedirection();
+app.UseAuthentication();
 
 app.UseAuthorization();
 

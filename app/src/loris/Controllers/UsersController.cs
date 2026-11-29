@@ -1,9 +1,11 @@
 using System.ComponentModel;
+using Loris.Auth;
 using Loris.Contracts.User;
 using Loris.Extensions;
 using Loris.Models;
 using Loris.OpenApi;
 using Loris.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Loris.Controllers;
@@ -13,6 +15,7 @@ namespace Loris.Controllers;
 [Produces("application/json")]
 [ProducesUnauthenticated]
 [ProducesUnauthorized]
+[Authorize(Policy = Policies.AdminOnly)]
 public class UsersController(IUserService service) : ControllerBase
 {
     private readonly IUserService _service = service;

@@ -1,9 +1,11 @@
 using System.ComponentModel;
+using Loris.Auth;
 using Loris.Contracts.Device;
 using Loris.Extensions;
 using Loris.Models;
 using Loris.OpenApi;
 using Loris.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Loris.Controllers;
@@ -80,6 +82,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// Returns the updated device only.
     /// </remarks>
     [HttpPatch("by-id/{id}")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesDeviceNameConflict]
     [ProducesDeviceNotFound]
     [ProducesBadRequest]
@@ -97,6 +100,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// Returns the updated device only.
     /// </remarks>
     [HttpPatch("by-eui/{devEui}")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesDeviceNameConflict]
     [ProducesDeviceNotFound]
     [ProducesBadRequest]
@@ -114,6 +118,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// Returns the updated device only.
     /// </remarks>
     [HttpPatch("by-name/{name}")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesDeviceNameConflict]
     [ProducesDeviceNotFound]
     [ProducesBadRequest]
@@ -130,6 +135,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// Accepts a device, forcing it to send reports instead of capabilities until disconnected.
     /// </remarks>
     [HttpPost("by-id/{id}/accept")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
@@ -143,6 +149,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// Accepts a device, forcing it to send reports instead of capabilities until disconnected.
     /// </remarks>
     [HttpPost("by-name/{name}/accept")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
@@ -158,6 +165,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// Accepts a device, forcing it to send reports instead of capabilities until disconnected.
     /// </remarks>
     [HttpPost("by-eui/{devEui}/accept")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
@@ -176,6 +184,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// If true, the device will be un-ignored.
     /// </param>
     [HttpPost("by-id/{id}/ignore")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
     public async Task<ActionResult<DeviceResponse>> IgnoreById(
@@ -194,6 +203,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// If true, the device will be un-ignored.
     /// </param>
     [HttpPost("by-name/{name}/ignore")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
     public async Task<ActionResult<DeviceResponse>> IgnoreByName(
@@ -212,6 +222,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// If true, the device will be un-ignored.
     /// </param>
     [HttpPost("by-eui/{devEui}/ignore")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
     public async Task<ActionResult<DeviceResponse>> IgnoreByEui(
@@ -230,10 +241,11 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// If true, the device will be disconnected even if it is not accepted.
     /// </param>
     [HttpPost("by-id/{id}/disconnect")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
-    public async Task<ActionResult<DeviceResponse>> DisconnectByName(
+    public async Task<ActionResult<DeviceResponse>> DisconnectById(
         Guid id,
         [DefaultValue(false)] [FromQuery] bool force,
         CancellationToken ct
@@ -249,6 +261,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// If true, the device will be disconnected even if it is not accepted.
     /// </param>
     [HttpPost("by-name/{name}/disconnect")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
@@ -268,6 +281,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// If true, the device will be disconnected even if it is not accepted.
     /// </param>
     [HttpPost("by-eui/{devEui}/disconnect")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
@@ -288,6 +302,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// the results of this operation are ignored. The replacement device will be accepted regardless of the original device's state.
     /// </remarks>
     [HttpPost("by-id/{id}/replace")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceReplaceConflict]
     [ProducesDeviceNotFound]
@@ -309,6 +324,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// the results of this operation are ignored. The replacement device will be accepted regardless of the original device's state.
     /// </remarks>
     [HttpPost("by-name/{name}/replace")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceReplaceConflict]
     [ProducesDeviceNotFound]
@@ -330,6 +346,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// the results of this operation are ignored. The replacement device will be accepted regardless of the original device's state.
     /// </remarks>
     [HttpPost("by-eui/{devEui}/replace")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceReplaceConflict]
     [ProducesDeviceNotFound]

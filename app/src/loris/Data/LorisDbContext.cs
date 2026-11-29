@@ -1,11 +1,12 @@
 ﻿using CmdScale.EntityFrameworkCore.TimescaleDB;
 using Loris.Models;
 using Loris.Protocol;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Loris.Data;
 
-public partial class LorisDbContext : DbContext
+public partial class LorisDbContext : IdentityDbContext<User, UserRole, Guid>
 {
     public LorisDbContext() { }
 
@@ -20,8 +21,6 @@ public partial class LorisDbContext : DbContext
 
     public virtual DbSet<SensorReading> SensorReadings { get; set; }
 
-    public virtual DbSet<User> Users { get; set; }
-
     public virtual DbSet<Automation> Automations { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
@@ -32,6 +31,7 @@ public partial class LorisDbContext : DbContext
                     .MapEnum<SensorValueType>()
                     .MapEnum<SensorSemantics>()
                     .MapEnum<FuncArgType>()
+                    .MapEnum<Role>()
             )
             .UseSnakeCaseNamingConvention()
             .UseTimescaleDb();

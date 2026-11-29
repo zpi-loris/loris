@@ -1,3 +1,4 @@
+using Loris.Auth;
 using Loris.Contracts.Function;
 using Loris.Extensions;
 using Loris.OpenApi;
@@ -11,6 +12,7 @@ namespace Loris.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
+[Authorize(Policy = Policies.AdminOnly)]
 [ProducesUnauthenticated]
 [ProducesSensorNotFound]
 public class FunctionsController(IFunctionService functionService) : ControllerBase

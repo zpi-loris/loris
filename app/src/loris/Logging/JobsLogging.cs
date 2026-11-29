@@ -40,4 +40,20 @@ public static partial class IngestionLogging
         Message = "There was an unknown exception writing new TimedEvent"
     )]
     public static partial void TimedEventError(this ILogger logger, Exception ex);
+
+    [LoggerMessage(
+        EventId = 9005,
+        Level = LogLevel.Information,
+        EventName = nameof(SeedingRole),
+        Message = "Seeding role {role}"
+    )]
+    public static partial void SeedingRole(this ILogger logger, string role);
+
+    [LoggerMessage(
+        EventId = 9006,
+        Level = LogLevel.Information,
+        EventName = nameof(SeedingUser),
+        Message = "Seeding user {username}"
+    )]
+    public static partial void SeedingUser(this ILogger logger, string username);
 }
