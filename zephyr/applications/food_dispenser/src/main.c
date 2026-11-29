@@ -16,11 +16,11 @@
 #include <zephyr/lorawan/lorawan.h>
 #include <zephyr/sys/printk.h>
 
-#define LORAWAN_DEV_EUI { 0x53, 0xB9, 0xFB, 0xD4, 0x29, 0x1B, 0x9E, 0x36 }
-#define LORAWAN_JOIN_EUI { 0x5C, 0xE1, 0xC1, 0x6C, 0x81, 0x69, 0xFC, 0xBA }
+#define LORAWAN_DEV_EUI { 0x46, 0xE6, 0x14, 0x81, 0x5C, 0x09, 0xD5, 0xD5 }
+#define LORAWAN_JOIN_EUI { 0xBB, 0xA0, 0xA9, 0xF0, 0xC4, 0x08, 0xE7, 0x56 }
 #define LORAWAN_APP_KEY                                                        \
-  { 0xF9, 0xC6, 0xC2, 0xA7, 0x30, 0xF3, 0xA6, 0xA8,                            \
-    0xC4, 0xB2, 0xBE, 0x10, 0xD3, 0x0D, 0x91, 0x45 }
+  { 0x96, 0x34, 0x50, 0x9B, 0x9A, 0x1D, 0x01, 0x20,                            \
+    0x03, 0xBD, 0xC2, 0xFD, 0x15, 0xCC, 0xCF, 0x1E }
 
 LOG_MODULE_REGISTER(lorawan_main_test, LOG_LEVEL_INF);
 
@@ -31,14 +31,14 @@ LOG_MODULE_REGISTER(lorawan_main_test, LOG_LEVEL_INF);
 static const struct pwm_dt_spec servo = PWM_DT_SPEC_GET(DT_NODELABEL(servo));
 static const uint32_t min_pulse = DT_PROP(DT_NODELABEL(servo), min_pulse);
 static const uint32_t max_pulse = DT_PROP(DT_NODELABEL(servo), max_pulse);
-static const struct adc_dt_spec weight_sensor_adc =
-    ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), weight);
+// static const struct adc_dt_spec weight_sensor_adc =
+//     ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), weight);
 
-static int32_t weight_sensor_adc_buf[1] = { 0 };
-static struct adc_sequence weight_sensor_adc_seq = {
-  .buffer = &weight_sensor_adc_buf,
-  .buffer_size = sizeof(weight_sensor_adc_buf),
-};
+// static int32_t weight_sensor_adc_buf[1] = { 0 };
+// static struct adc_sequence weight_sensor_adc_seq = {
+//   .buffer = &weight_sensor_adc_buf,
+//   .buffer_size = sizeof(weight_sensor_adc_buf),
+// };
 
 bool read_weight(
     const struct adc_dt_spec* adc,
@@ -69,28 +69,28 @@ bool read_weight(
 result_t report_weight(report_t* out, sensor_t* sensor) {
   LOG_INF("Reporting weight");
 
-  float weight;
-  if (!read_weight(
-          &weight_sensor_adc,
-          &weight_sensor_adc_seq,
-          weight_sensor_adc_buf,
-          &weight
-      )) {
-    LOG_WRN("Reading moisture failed");
-    return ERROR;
-  }
+  //  float weight;
+  //  if (!read_weight(
+  //          &weight_sensor_adc,
+  //          &weight_sensor_adc_seq,
+  //          weight_sensor_adc_buf,
+  //          &weight
+  //      )) {
+  //    LOG_WRN("Reading moisture failed");
+  //    return ERROR;
+  //  }
 
   *out = (report_t){
     .sensor_id = sensor->id,
     .which_value = REPORT_VALUE_FLOAT,
-    .value.float_val = weight,
+    .value.float_val = 502,
   };
 
   return OK;
 }
 
 result_t dispense_food(void* duration) {
-  int* dispenser_duration = duration;
+  int seconds = *(int*)duration;
 
   if (!pwm_is_ready_dt(&servo)) {
     LOG_ERR("PWM servo device not ready");
@@ -103,9 +103,14 @@ result_t dispense_food(void* duration) {
     return ERROR;
   }
 
-  k_sleep(K_SECONDS(*dispenser_duration));
+  k_sleep(K_SECONDS(seconds));
 
-  ret = pwm_set_pulse_dt(&servo, min_pulse);
+  ret = pwm_set_pulse_dt(&servo, 0);
+  if (ret < 0) {
+    LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
+    return ERROR;
+  }
+
   return OK;
 };
 
@@ -117,11 +122,11 @@ bool setup_devices(void) {
     LOG_ERR("Servo is not ready!");
     return false;
   }
-  if (adc_channel_setup_dt(&weight_sensor_adc)) {
-    LOG_ERR("Error configuring weight sensor ADC!");
-    return false;
-  }
-  adc_sequence_init_dt(&weight_sensor_adc, &weight_sensor_adc_seq);
+  //  if (adc_channel_setup_dt(&weight_sensor_adc)) {
+  //    LOG_ERR("Error configuring weight sensor ADC!");
+  //    return false;
+  //  }
+  //  adc_sequence_init_dt(&weight_sensor_adc, &weight_sensor_adc_seq);
 
   LOG_INF("Devices setup finished successfully");
   return true;
@@ -156,8 +161,8 @@ int main() {
   capabilities_init(&capabilities, "food_dispenser", DEVICE_CLASS_A);
   capabilities_add_sensor(
       &capabilities,
-      "Bowl weight",
-      "The weight of the feeding bowl",
+      "weight_measure",
+      "Weight of the item placed on the feeder",
       SENSOR_VALUE_TYPE_FLOAT,
       SENSOR_SEMANTICS_WEIGHT,
       "g",
@@ -167,9 +172,9 @@ int main() {
 
   capabilities_add_function(
       &capabilities,
-      "Food dispenser",
-      "Dispenses more food",
-      FUNC_ARG_TYPE_VOID,
+      "dispense_food",
+      "Dispenses food from the feeder for [arg] seconds",
+      FUNC_ARG_TYPE_INT,
       &dispense_food,
       30
   );
