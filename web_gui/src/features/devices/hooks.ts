@@ -1,8 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
-import { getDevices, } from '../../api/endpoints';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { acceptDevice, getDevices, ignoreDevice, renameDevice, } from '../../api/endpoints';
 import { queryKeys } from '../../api/queryKeys';
-import type { DeviceStatus } from '../../api/types';
+import type { DeviceResponse, DeviceStatus } from '../../api/types';
 import { REFETCH_INTERVAL_MS } from '../../config';
+import { NameConflictError } from "../../utils/errors.ts";
+import { ApiError } from "../../api/client.ts";
+import { notifyError, notifySuccess } from "../../utils/notifications.ts";
 
 
 export function useDevices(status: DeviceStatus[]) {
@@ -10,5 +13,48 @@ export function useDevices(status: DeviceStatus[]) {
         queryKey: queryKeys.devices(status),
         queryFn: ({ signal }) => getDevices(status, signal),
         refetchInterval: REFETCH_INTERVAL_MS,
+    });
+}
+
+function useInvalidateDevices() {
+    const queryClient = useQueryClient();
+    return () => queryClient.invalidateQueries({ queryKey: queryKeys.devicesRoot });
+}
+
+export function useAcceptDevice() {
+    const invalidate = useInvalidateDevices();
+    return useMutation({
+        mutationFn: async ({ device, friendlyName }: { device: DeviceResponse; friendlyName: string }) => {
+            const name = friendlyName.trim();
+            if (name && name !== device.friendlyName) {
+                try {
+                    await renameDevice(device.deviceId, name);
+                } catch (error) {
+                    if (error instanceof ApiError && error.status === 409) throw new NameConflictError();
+                    throw error;
+                }
+            }
+            return acceptDevice(device.deviceId);
+        },
+        onSuccess: (device) => notifySuccess('Device accepted', `${device.friendlyName} is now active.`),
+        onSettled: invalidate,
+    });
+}
+
+export function useIgnoreDevice() {
+    const invalidate = useInvalidateDevices();
+    return useMutation({
+        mutationFn: ({ device, revert }: { device: DeviceResponse; revert: boolean }) =>
+            ignoreDevice(device.deviceId, revert),
+        onSuccess: (_, { device, revert }) =>
+            notifySuccess(
+                revert ? 'Device restored' : 'Device ignored',
+                revert
+                    ? `${device.friendlyName} is back in the pending devices.`
+                    : `${device.friendlyName} was moved to the ignored devices.`,
+            ),
+        onError: (error, { revert }) =>
+            notifyError(revert ? 'Could not restore device' : 'Could not ignore device', error),
+        onSettled: invalidate,
     });
 }

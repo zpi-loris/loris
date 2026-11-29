@@ -1,5 +1,20 @@
-import type { DeviceDetailsResponse, DeviceStatus } from "./types.ts";
+import type { DeviceDetailsResponse, DeviceResponse, DeviceStatus, Uuid } from "./types.ts";
 import { apiFetch } from "./client.ts";
 
 export const getDevices = (status?: DeviceStatus[], signal?: AbortSignal) =>
     apiFetch<DeviceDetailsResponse[]>('/api/devices', { query: { status }, signal });
+
+export const renameDevice = (deviceId: Uuid, newFriendlyName: string) =>
+    apiFetch<DeviceResponse>(`/api/devices/by-id/${encodeURIComponent(deviceId)}`, {
+        method: 'PATCH',
+        body: { newFriendlyName },
+    });
+
+export const acceptDevice = (deviceId: Uuid) =>
+    apiFetch<DeviceResponse>(`/api/devices/by-id/${encodeURIComponent(deviceId)}/accept`, { method: 'POST' });
+
+export const ignoreDevice = (deviceId: Uuid, revert = false) =>
+    apiFetch<DeviceResponse>(`/api/devices/by-id/${encodeURIComponent(deviceId)}/ignore`, {
+        method: 'POST',
+        query: { revert },
+    });

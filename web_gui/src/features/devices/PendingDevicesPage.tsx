@@ -1,14 +1,34 @@
-import { Button, Stack } from "@mantine/core";
-import { PageHeader } from "../../components/PageHeader.tsx";
-import { IconRadar } from "@tabler/icons-react";
-import { useDevices } from "./hooks.ts";
-import { useManualRefresh } from "../../utils/useManualRefresh.ts";
-import { EmptyState, QueryContent } from "../../components/QueryState.tsx";
-import { DeviceSummaryCard } from "./DeviceSummaryCard.tsx";
+import { useState } from 'react';
+import { Button, Stack, Text } from '@mantine/core';
+import { modals } from '@mantine/modals';
+import { IconRadar } from '@tabler/icons-react';
+import type { DeviceDetailsResponse } from '../../api/types';
+import { PageHeader } from '../../components/PageHeader';
+import { EmptyState, QueryContent } from '../../components/QueryState';
+import { useManualRefresh } from '../../utils/useManualRefresh';
+import { AcceptDeviceModal } from './AcceptDeviceModal';
+import { DeviceSummaryCard } from './DeviceSummaryCard';
+import { useDevices, useIgnoreDevice } from './hooks';
 
 export function PendingDevicesPage() {
     const query = useDevices(['pending']);
+    const ignore = useIgnoreDevice();
+    const [accepting, setAccepting] = useState<DeviceDetailsResponse | null>(null);
     const [scanning, scan] = useManualRefresh(query.refetch);
+
+    const confirmIgnore = (device: DeviceDetailsResponse) =>
+        modals.openConfirmModal({
+            title: `Ignore ${device.friendlyName}?`,
+            centered: true,
+            children: (
+                <Text size="sm">
+                    The device will be hidden from the pending devices. It is not changed in any way and you can restore it from the <b>Ignored</b> tab.
+                </Text>
+            ),
+            labels: { confirm: 'Ignore', cancel: 'Cancel' },
+            confirmProps: { color: 'red' },
+            onConfirm: () => ignore.mutate({ device, revert: false }),
+        });
 
     return (
         <Stack gap="lg">
@@ -38,14 +58,17 @@ export function PendingDevicesPage() {
                             <DeviceSummaryCard
                                 key={device.deviceId}
                                 device={device}
-                                actions={<>
+                                actions={
+                                    <>
                                         <Button
                                             variant="default"
                                             c="red"
+                                            onClick={() => confirmIgnore(device)}
+                                            loading={ignore.isPending && ignore.variables?.device.deviceId === device.deviceId}
                                         >
                                             Ignore
                                         </Button>
-                                        <Button>Accept…</Button>
+                                        <Button onClick={() => setAccepting(device)}>Accept…</Button>
                                     </>
                                 }
                             />
@@ -53,6 +76,8 @@ export function PendingDevicesPage() {
                     </Stack>
                 )}
             </QueryContent>
+
+            {accepting && <AcceptDeviceModal device={accepting} onClose={() => setAccepting(null)} />}
         </Stack>
-    )
+    );
 }
