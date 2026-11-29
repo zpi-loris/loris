@@ -1,4 +1,4 @@
-namespace Loris.Dtos.User;
+namespace Loris.Contracts.User;
 
 public record UpdateMeRequest
 {

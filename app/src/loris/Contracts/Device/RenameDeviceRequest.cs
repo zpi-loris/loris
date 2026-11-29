@@ -1,4 +1,4 @@
-namespace Loris.Dtos.Device;
+namespace Loris.Contracts.Device;
 
 public record RenameDeviceRequest
 {

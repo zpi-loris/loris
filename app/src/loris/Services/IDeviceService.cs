@@ -1,4 +1,4 @@
-using Loris.Dtos.Device;
+using Loris.Contracts.Device;
 using Loris.Models;
 using Loris.Results;
 

@@ -1,10 +1,10 @@
 using Loris.Models;
 
-namespace Loris.Dtos.User;
+namespace Loris.Contracts.User;
 
 public record UpdateUserRequest
 {
     public string? Username { get; set; }
     public string? Password { get; set; }
-    public UserRole? Role { get; set; }
+    public Role? Role { get; set; }
 }

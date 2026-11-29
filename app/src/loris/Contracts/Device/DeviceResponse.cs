@@ -1,10 +1,8 @@
-using Loris.Dtos.Function;
-using Loris.Dtos.Sensor;
 using Loris.Models;
 
-namespace Loris.Dtos.Device;
+namespace Loris.Contracts.Device;
 
-public record DeviceDetailsResponse
+public record DeviceResponse
 {
     public required Guid DeviceId { get; init; }
     public required DevEui DevEui { get; init; }
@@ -12,12 +10,10 @@ public record DeviceDetailsResponse
     public required string FriendlyName { get; init; }
     public required DateTime LastSeen { get; init; }
     public required DeviceStatus DeviceStatus { get; init; }
-    public IReadOnlyList<FunctionResponse> Functions { get; init; } = [];
-    public IReadOnlyList<SensorResponse> Sensors { get; init; } = [];
 
-    public static DeviceDetailsResponse FromModel(Models.Device device)
+    public static DeviceResponse FromModel(Models.Device device)
     {
-        return new DeviceDetailsResponse
+        return new DeviceResponse
         {
             DeviceId = device.DeviceId,
             DevEui = device.DevEui,
@@ -25,8 +21,6 @@ public record DeviceDetailsResponse
             FriendlyName = device.FriendlyName,
             LastSeen = device.LastSeen,
             DeviceStatus = device.DeviceStatus,
-            Functions = device.Functions.Select(FunctionResponse.FromModel).ToList(),
-            Sensors = device.Sensors.Select(SensorResponse.FromModel).ToList(),
         };
     }
 }

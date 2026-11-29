@@ -1,6 +1,6 @@
 using Loris.Json;
 
-namespace Loris.Dtos.Function;
+namespace Loris.Contracts.Function;
 
 public record CallFunctionRequest
 {

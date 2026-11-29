@@ -1,4 +1,4 @@
-using Loris.Dtos.User;
+using Loris.Contracts.User;
 using Loris.Models;
 using Loris.Results;
 

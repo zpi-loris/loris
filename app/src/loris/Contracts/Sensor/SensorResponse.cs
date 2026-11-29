@@ -1,6 +1,6 @@
 using Loris.Protocol;
 
-namespace Loris.Dtos.Sensor;
+namespace Loris.Contracts.Sensor;
 
 public record SensorResponse
 {

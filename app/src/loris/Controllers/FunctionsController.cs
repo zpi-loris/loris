@@ -1,7 +1,8 @@
-using Loris.Dtos.Function;
+using Loris.Contracts.Function;
 using Loris.Extensions;
 using Loris.OpenApi;
 using Loris.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 

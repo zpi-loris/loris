@@ -1,4 +1,4 @@
-using Loris.Dtos.Sensor;
+using Loris.Contracts.Sensor;
 using Loris.Extensions;
 using Loris.OpenApi;
 using loris.Services;

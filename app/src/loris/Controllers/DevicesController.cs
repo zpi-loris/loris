@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using Loris.Dtos.Device;
+using Loris.Contracts.Device;
 using Loris.Extensions;
 using Loris.Models;
 using Loris.OpenApi;

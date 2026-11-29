@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
+using Loris.Contracts.Device;
 using Loris.Data;
-using Loris.Dtos.Device;
 using Loris.Logging;
 using Loris.Models;
 using Loris.Results;

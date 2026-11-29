@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Loris.Contracts.Device;
 using Loris.Data;
-using Loris.Dtos.Device;
 using loris.IntegrationTests.Fakes;
 using Loris.Models;
 using Loris.Protocol;

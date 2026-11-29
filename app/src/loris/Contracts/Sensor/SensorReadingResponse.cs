@@ -1,6 +1,6 @@
 using Loris.Json;
 
-namespace Loris.Dtos.Sensor;
+namespace Loris.Contracts.Sensor;
 
 public record SensorReadingResponse()
 {

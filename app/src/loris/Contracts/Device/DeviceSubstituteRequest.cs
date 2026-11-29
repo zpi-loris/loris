@@ -2,7 +2,7 @@ using System.ComponentModel;
 using Loris.Json;
 using Loris.Models;
 
-namespace Loris.Dtos.Device;
+namespace Loris.Contracts.Device;
 
 public record DeviceReplaceRequest
 {

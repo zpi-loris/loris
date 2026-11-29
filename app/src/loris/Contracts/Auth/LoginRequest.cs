@@ -1,4 +1,4 @@
-namespace Loris.Dtos.Auth;
+namespace Loris.Contracts.Auth;
 
 public record LoginRequest
 {

@@ -1,6 +1,6 @@
 using Loris.Protocol;
 
-namespace Loris.Dtos.Function;
+namespace Loris.Contracts.Function;
 
 public record FunctionResponse
 {

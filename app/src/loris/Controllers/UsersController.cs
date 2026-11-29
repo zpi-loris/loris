@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using Loris.Dtos.User;
+using Loris.Contracts.User;
 using Loris.Extensions;
 using Loris.Models;
 using Loris.OpenApi;
@@ -27,7 +27,7 @@ public class UsersController(IUserService service) : ControllerBase
     [HttpGet]
     [ProducesSuccess]
     public async Task<ActionResult<IEnumerable<UserResponse>>> GetUsers(
-        [DefaultValue(null)] [FromQuery] List<UserRole> role,
+        [DefaultValue(null)] [FromQuery] List<Role> role,
         CancellationToken ct
     ) => this.ToActionResult(await _service.ListUsersAsync(role, ct));
 
