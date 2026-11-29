@@ -1,0 +1,19 @@
+.nav-link {
+    padding: 6px 2px;
+    font-weight: 600;
+    font-size: var(--mantine-font-size-sm);
+    color: var(--mantine-color-gray-6);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+}
+
+.nav-link:hover {
+    color: var(--mantine-color-gray-8);
+}
+
+.nav-link[data-active] {
+    color: var(--mantine-color-black);
+    text-underline-offset: 4px;
+    text-decoration: underline;
+}
