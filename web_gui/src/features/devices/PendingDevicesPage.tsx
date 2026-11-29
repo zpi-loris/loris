@@ -18,7 +18,7 @@ export function PendingDevicesPage() {
 
     const confirmIgnore = (device: DeviceDetailsResponse) =>
         modals.openConfirmModal({
-            title: `Ignore ${device.friendlyName}?`,
+            title: `Ignore ${device.deviceName}?`,
             centered: true,
             children: (
                 <Text size="sm">

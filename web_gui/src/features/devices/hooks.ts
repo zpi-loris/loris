@@ -50,8 +50,8 @@ export function useIgnoreDevice() {
             notifySuccess(
                 revert ? 'Device restored' : 'Device ignored',
                 revert
-                    ? `${device.friendlyName} is back in the pending devices.`
-                    : `${device.friendlyName} was moved to the ignored devices.`,
+                    ? `${device.deviceName} is back in the pending devices.`
+                    : `${device.deviceName} was moved to the ignored devices.`,
             ),
         onError: (error, { revert }) =>
             notifyError(revert ? 'Could not restore device' : 'Could not ignore device', error),

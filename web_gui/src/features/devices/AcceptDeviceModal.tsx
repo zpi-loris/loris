@@ -24,7 +24,7 @@ export function AcceptDeviceModal({ device, onClose }: { device: DeviceResponse;
             size="lg"
             title={
                 <Text fw={700} size="lg">
-                    Accept Device: {device.friendlyName}
+                    Accept Device: {device.deviceName}
                 </Text>
             }
         >
