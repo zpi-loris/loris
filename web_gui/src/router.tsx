@@ -1,0 +1,15 @@
+import { createBrowserRouter, Navigate } from 'react-router';
+import { AppLayout } from "./AppLayout.tsx";
+import { DashboardPage } from "./features/dashboard/DashboardPage.tsx";
+import { PendingDevicesPage } from "./features/devices/PendingDevicesPage.tsx";
+
+export const router = createBrowserRouter([
+    {
+        element: <AppLayout />,
+        children: [
+            { index: true, element: <Navigate to="/dashboard" replace /> },
+            { path: 'dashboard', element: <DashboardPage /> },
+            { path: 'devices/pending', element: <PendingDevicesPage /> },
+        ]
+    }
+]);
