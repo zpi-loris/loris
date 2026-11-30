@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+from datetime import datetime
 import socket
 from requests.adapters import HTTPAdapter
 from urllib3.connectionpool import HTTPConnectionPool
@@ -47,15 +48,7 @@ session = requests.Session()
 session.mount("http://loris/", LorisAdapter())
 
 
-# CLI
-parser = argparse.ArgumentParser(
-    prog="loris",
-    description="Use this tool to communicate with the running loris client.",
-)
-
-base_url = "http://loris/api"
-
-
+# Utils
 def convert_yaml(yaml_object):
     for automation in yaml_object:
         for command, a_values in automation.items():
@@ -71,6 +64,47 @@ def convert_yaml(yaml_object):
         yaml.safe_dump(yaml_object, f, sort_keys=False)
 
 
+def print_device(device: dict, long=False):
+    device_name = device.pop("friendlyName")
+    max_name_len = max(1, 38)
+    trimmed_name = device_name[:max_name_len]
+    print(f" {trimmed_name} ".center(40, "#"))
+    print()
+
+    for key, value in device.items():
+        if not long and key in ("deviceId", "lastSeen"):
+            continue
+        if len(value) == 0:
+            continue
+        if key == "lastSeen":
+            value = datetime.fromisoformat("2026-11-24T22:57:47.266635Z")
+
+        if key == "functions":
+            print("Functions:")
+
+            for i, fnc in enumerate(value, 1):
+                print(f"    {i}. Name: {fnc.get('name')}")
+                print(f"       Description: {fnc.get('description')}")
+                print(f"       ArgType: {fnc.get('argType')}")
+                if long:
+                    print(f"       FunctionId: {fnc.get('functionId')}")
+                    print(f"       DeviceFunctionId: {fnc.get('deviceFunctionId')}")
+        elif key == "sensors":
+            print("Sensors:")
+
+            for i, sensor in enumerate(value, 1):
+                print(f"    {i}. Name: {sensor.get('name')}")
+                print(f"       Description: {sensor.get('description')}")
+                print(f"       Semantics: {sensor.get('semantics')}")
+                print(f"       Unit: {sensor.get('unit')}")
+                if long:
+                    print(f"       SensorId: {sensor.get('functionId')}")
+                    print(f"       DeviceSensorId: {sensor.get('deviceSensorId')}")
+                    print(f"       ValueType: {sensor.get('valueType')}")
+        else:
+            print(f"{key}: {value}")
+
+
 def print_invalid_rule(invalid_rule):
     print(f"Invalid automation: {invalid_rule.get('name')}", file=sys.stderr)
     print(f"Automation ID: {invalid_rule.get('id')}", file=sys.stderr)
@@ -82,9 +116,9 @@ def print_invalid_rule(invalid_rule):
         value = err.get("value")
         details = err.get("details")
 
-        print(f"     {i}. Field:  {pointer}", file=sys.stderr)
-        print(f"        Value:  '{value}'", file=sys.stderr)
-        print(f"        Detail: {details}", file=sys.stderr)
+        print(f"    {i}. Field:  {pointer}", file=sys.stderr)
+        print(f"       Value:  '{value}'", file=sys.stderr)
+        print(f"       Detail: {details}", file=sys.stderr)
 
 
 def print_syntax_error(error):
@@ -105,6 +139,15 @@ def print_syntax_error(error):
         )
 
 
+# CLI
+parser = argparse.ArgumentParser(
+    prog="loris",
+    description="Use this tool to communicate with the running loris client.",
+)
+
+base_url = "http://loris/api"
+
+
 def accept(args):
     headers = {"Accept": "application/json"}
     if args.by_eui:
@@ -112,80 +155,128 @@ def accept(args):
     else:
         request_url = f"{base_url}/devices/by-name/{args.device}/accept"
 
-    r = session.post(request_url, headers=headers)
-
-    if not r.ok:
-        try:
-            details = r.json().get("detail")
-            print(
-                f"Request failed with status code {r.status_code}: {details}",
-                file=sys.stderr,
-            )
-        except Exception as e:
-            print(e, file=sys.stderr)
+    try:
+        r = session.post(request_url, headers=headers)
+        if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
 
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     print(f"Device {args.device} accepted successfully!")
 
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        device = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    print()
+    print_device(device, args.long)
+
 
 def disconnect(args):
     headers = {"Accept": "application/json"}
+    params = ""
     if args.by_eui:
         request_url = f"{base_url}/devices/by-eui/{args.device}/disconnect"
     else:
         request_url = f"{base_url}/devices/by-name/{args.device}/disconnect"
 
     if args.force:
-        r = session.post(request_url, params="force=true", headers=headers)
-    else:
-        r = session.post(request_url, headers=headers)
+        params = "force=true"
 
-    if not r.ok:
-        try:
-            details = r.json().get("detail")
-            print(
-                f"Request failed with status code {r.status_code}: {details}",
-                file=sys.stderr,
-            )
-        except Exception as e:
-            print(e, file=sys.stderr)
+    try:
+        r = session.post(request_url, params=params, headers=headers)
+        if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
 
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"Device {args.device} disconnected")
+    print(f"Device {args.device} disconnected.")
+
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        device = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+    print()
+    print_device(device, args.long)
 
 
 def ignore(args):
     headers = {"Accept": "application/json"}
+    params = ""
     if args.by_eui:
         if args.revert:
             request_url = f"{base_url}/devices/by-eui/{args.device}/ignore"
-            r = session.post(request_url, params="revert=true", headers=headers)
+            params = "revert=true"
         else:
             request_url = f"{base_url}/devices/by-eui/{args.device}/ignore"
-            r = session.post(request_url, headers=headers)
     else:
         if args.revert:
             request_url = f"{base_url}/devices/by-name/{args.device}/ignore"
-            r = session.post(request_url, params="revert=true", headers=headers)
+            params = "revert=true"
         else:
             request_url = f"{base_url}/devices/by-name/{args.device}/ignore"
-            r = session.post(request_url, headers=headers)
 
-    if not r.ok:
-        try:
-            details = r.json().get("detail")
-            print(
-                f"Request failed with status code {r.status_code}: {details}",
-                file=sys.stderr,
-            )
-        except Exception as e:
-            print(e, file=sys.stderr)
+    try:
+        r = session.post(request_url, params=params, headers=headers)
+        if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
 
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     if args.revert:
@@ -193,91 +284,355 @@ def ignore(args):
     else:
         print(f"Device {args.device} ignored")
 
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        device = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    print()
+    print_device(device, args.long)
+
 
 def list_devices(args):
     headers = {"Accept": "application/json"}
 
     request_url = f"{base_url}/devices"
-    params = ""
+    params = {"status": []}
     if args.pending:
-        params = "pending=true"
-    elif args.connected:
-        params = "accepted=true"
+        params["status"].append("pending")
+    elif args.active:
+        params["status"].append("active")
     elif args.ignored:
-        params = "ignored=true"
-    elif args.blocked:
-        params = "blocked=true"
+        params["status"].append("ignored")
+    elif args.disconnected:
+        params["status"].append("disconnected")
 
-    r = session.get(request_url, headers=headers, params=params)
-
-    if not r.ok:
-        try:
-            details = r.json().get("detail")
-            print(
-                f"Request failed with status code {r.status_code}: {details}",
-                file=sys.stderr,
-            )
-        except Exception as e:
-            print(e, file=sys.stderr)
+    try:
+        r = session.get(request_url, headers=headers, params=params)
+        if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
 
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
-    # TODO: show the results - I'll do it once the endpoint is ready, because it'll be easier then
+    print()
+    print(40 * "=")
+    print("Devices".rjust(23))
+    print(40 * "=", "\n")
+
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        yaml_dict = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    for device in yaml_dict:
+        print_device(device, args.long)
+        print()
 
 
 def device(args):
     headers = {"Accept": "application/json"}
+
     if args.by_eui:
         request_url = f"{base_url}/devices/by-eui/{args.device}"
     else:
         request_url = f"{base_url}/devices/by-name/{args.device}"
 
-    r = session.get(request_url, headers=headers)
-
-    if not r.ok:
-        try:
-            details = r.json().get("detail")
-            print(
-                f"Request failed with status code {r.status_code}: {details}",
-                file=sys.stderr,
-            )
-        except Exception as e:
-            print(e, file=sys.stderr)
+    try:
+        r = session.get(request_url, headers=headers)
+        if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
 
-    # TODO: show the results - I'll do it once the endpoint is ready, because it'll be easier then
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        device = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    print_device(device, args.long)
+    print()
+
+
+def rename_device(args):
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    if args.by_eui:
+        request_url = f"{base_url}/devices/by-eui/{args.device}"
+    else:
+        request_url = f"{base_url}/devices/by-name/{args.device}"
+
+    try:
+        r = session.patch(
+            request_url,
+            headers=headers,
+            json={"newFriendlyName": args.new_friendly_name},
+        )
+        if not r.ok:
+            print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        device = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    print_device(device, args.long)
+    print()
+
+
+def replace_device(args):
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    if args.by_eui:
+        request_url = f"{base_url}/devices/by-eui/{args.old_device}/replace"
+    else:
+        request_url = f"{base_url}/devices/by-name/{args.old_device}/replace"
+
+    try:
+        r = session.post(
+            request_url,
+            headers=headers,
+            data={
+                "newFriendlyName": args.new_device,
+                "readingsBehaviour": "discard" if args.discard else "overlap",
+            },
+        )
+        if not r.ok:
+            print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        device = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    print_device(device, args.long)
+    print()
+
+
+def invoke_device(args):
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+
+    # Find the FunctionId
+    if args.by_eui:
+        request_url = f"{base_url}/devices/by-eui/{args.device}"
+    else:
+        request_url = f"{base_url}/devices/by-name/{args.device}"
+
+    try:
+        r = session.get(request_url, headers=headers)
+        if not r.ok:
+            print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        device = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    function_id = ""
+
+    for function in device["functions"]:
+        if args.identifier:
+            if function.get("deviceFunctionId") == args.function:
+                function_id = function.get("functionId")
+                break
+        else:
+            if function.get("name") == args.function:
+                function_id = function.get("functionId")
+                break
+
+    # Invoke the FunctionId
+    request_url = f"{base_url}/functions/{function_id}/invoke"
+
+    if args.arg:
+        payload = {"arg": args.arg}
+
+    try:
+        if args.arg:
+            session.post(request_url, headers=headers, json=payload)
+
+        if not r.ok:
+            print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"Function {args.function} called successfully!")
 
 
 def apply(args):
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
     request_url = f"{base_url}/automations/apply"
 
-    with open(args.filepath, "r") as yaml_in:
-        yaml_object = yaml.safe_load(yaml_in)
-        convert_yaml(yaml_object)
+    try:
+        with open(args.filepath, "r") as yaml_in:
+            yaml_object = yaml.safe_load(yaml_in)
+            convert_yaml(yaml_object)
+    except yaml.YAMLError as e:
+        print(f"Invalid YAML syntax in {args.filepath}: {e}", file=sys.stderr)
+        sys.exit(1)
 
     # Useful for debugging
     #
     # with open("saved.json", "w") as f:
     #    json.dump(yaml_object, f, indent=2, default=dict)
 
-    json_string = json.dumps(yaml_object, default=str)
+    try:
+        json_string = json.dumps(yaml_object, default=str)
+    except (TypeError, ValueError) as e:
+        print(f"Failed to convert YAML object to JSON: {e}", file=sys.stderr)
+        sys.exit(1)
 
-    r = session.post(request_url, data=json_string, headers=headers)
-    if not r.ok:
-        try:
-            print(f"Request failed with status code {r.status_code}", file=sys.stderr)
-            data = r.json()
-
-            if "invalidRules" in data:
-                for invalid_rule in data["invalidRules"]:
-                    print_invalid_rule(invalid_rule)
-            elif "errors" in data:
-                print_syntax_error(data["errors"])
-        except Exception as e:
-            print(e, file=sys.stderr)
+    try:
+        r = session.post(request_url, data=json_string, headers=headers)
+        if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                payload = r.json()
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            if "invalidRules" in payload:
+                for invalid_rule in payload["invalidRules"]:
+                    print_invalid_rule(invalid_rule)
+            elif "errors" in payload:
+                print_syntax_error(payload["errors"])
+            else:
+                print(
+                    "Could not retrieve invalid rules nor syntax errors from the error message",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Post fequest failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     print("Automation applied successfully!")
@@ -287,98 +642,221 @@ def validate(args):
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
     request_url = f"{base_url}/automations/validate"
 
-    with open(args.filepath, "r") as yaml_in:
-        yaml_object = yaml.safe_load(yaml_in)
-        convert_yaml(yaml_object)
+    try:
+        with open(args.filepath, "r") as yaml_in:
+            yaml_object = yaml.safe_load(yaml_in)
+            convert_yaml(yaml_object)
+    except yaml.YAMLError as e:
+        print(f"Invalid YAML syntax in {args.filepath}: {e}", file=sys.stderr)
+        sys.exit(1)
 
     # Useful for debugging
     #
     # with open("saved.json", "w") as f:
     #    json.dump(yaml_object, f, indent=2, default=dict)
 
-    json_string = json.dumps(yaml_object, default=str)
+    try:
+        json_string = json.dumps(yaml_object, default=str)
+    except (TypeError, ValueError) as e:
+        print(f"Failed to convert YAML object to JSON: {e}", file=sys.stderr)
+        sys.exit(1)
 
-    r = session.post(request_url, data=json_string, headers=headers)
-    if not r.ok:
-        try:
-            print(f"Request failed with status code {r.status_code}", file=sys.stderr)
-            data = r.json()
-
-            if "invalidRules" in data:
-                for invalid_rule in data["invalidRules"]:
-                    print_invalid_rule(invalid_rule)
-            elif "errors" in data:
-                print_syntax_error(data["errors"])
-        except Exception as e:
-            print(e, file=sys.stderr)
+    try:
+        r = session.post(request_url, data=json_string, headers=headers)
+        if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                payload = r.json()
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            if "invalidRules" in payload:
+                for invalid_rule in payload["invalidRules"]:
+                    print_invalid_rule(invalid_rule)
+            elif "errors" in payload:
+                print_syntax_error(payload["errors"])
+            else:
+                print(
+                    "Could not retrieve invalid rules nor syntax errors from the error message",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Post fequest failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     print("Validation was successful!")
 
 
+def users(args):
+    pass
+
+
 subparsers = parser.add_subparsers(help="Subcommand help")
 
-# Accept
-accept_subparser = subparsers.add_parser("accept", help="Accept the device")
+
+# Devices
+device_subparser = subparsers.add_parser("device", help="Show and manage devices")
+device_subparser.set_defaults(func=lambda _args: device_subparser.print_help())
+
+device_subparsers = device_subparser.add_subparsers(help="Device actions")
+
+# Accept: `loris device accept [-v] [-d] <device>`
+accept_subparser = device_subparsers.add_parser("accept", help="Accept the device")
 accept_subparser.add_argument(
-    "device", type=str, help="Name (default) or the EUI (-d option) of the device"
+    "device",
+    type=str,
+    help="Friendly name (default) or the EUI (-d option) of the device",
 )
 accept_subparser.add_argument(
-    "-d", "--by-eui", help="Accept by the EUI of the device", action="store_true"
+    "-d", "--by-eui", help="Select the device by EUI", action="store_true"
+)
+accept_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
 )
 accept_subparser.set_defaults(func=accept)
 
-# Disconnect
-disconnect_subparser = subparsers.add_parser("disconnect", help="Disconnect the device")
-disconnect_subparser.add_argument(
-    "device", type=str, help="Name (default) or the EUI (-d option) of the device"
+# Disconnect: `loris device disconnect [-v] [-d] [-f] <device>`
+disconnect_subparser = device_subparsers.add_parser(
+    "disconnect", help="Disconnect the device"
 )
 disconnect_subparser.add_argument(
-    "-d", "--by-eui", help="Accept by the EUI of the device", action="store_true"
+    "device",
+    type=str,
+    help="Friendly name (default) or the EUI (-d option) of the device",
+)
+disconnect_subparser.add_argument(
+    "-d", "--by-eui", help="Select the device by EUI", action="store_true"
 )
 disconnect_subparser.add_argument(
     "-f", "--force", help="Force disconnect", action="store_true"
 )
+disconnect_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
+)
 disconnect_subparser.set_defaults(func=disconnect)
 
-# Ignore
-ignore_subparser = subparsers.add_parser("ignore", help="Ignore the device")
+# Ignore: `loris device ignore [-v] [-d] [-r] <device>`
+ignore_subparser = device_subparsers.add_parser("ignore", help="Ignore the device")
 ignore_subparser.add_argument(
-    "-d", "--by-eui", help="Accept by the EUI of the device", action="store_true"
+    "-d", "--by-eui", help="Select the device by EUI", action="store_true"
 )
 ignore_subparser.add_argument(
     "-r", "--revert", help="Revert the ignore", action="store_true"
 )
 ignore_subparser.add_argument(
-    "device", type=str, help="Name (default) or the EUI (-d option) of the device"
+    "device",
+    type=str,
+    help="Friendly name (default) or the EUI (-d option) of the device",
+)
+ignore_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
 )
 ignore_subparser.set_defaults(func=ignore)
 
-# List devices
-list_subparser = subparsers.add_parser("list", help="List devices")
-list_subparser.set_defaults(func=list_devices)
+# List: `loris device list [-v] [-p] [-a] [-i] [-d]`
+list_subparser = device_subparsers.add_parser("list", help="List devices")
+list_subparser.add_argument("-l", "--long", help="Verbose output", action="store_true")
 list_subparser.add_argument(
     "-p", "--pending", help="List pending devices", action="store_true"
 )
 list_subparser.add_argument(
-    "-c", "--connected", help="List connected devices", action="store_true"
+    "-a", "--active", help="List active devices", action="store_true"
 )
 list_subparser.add_argument(
     "-i", "--ignored", help="List ignored devices", action="store_true"
 )
 list_subparser.add_argument(
-    "-b", "--blocked", help="List blocked devices", action="store_true"
+    "-d", "--disconnected", help="List disconnected devices", action="store_true"
 )
 list_subparser.set_defaults(func=list_devices)
 
-# Device info
-device_subparser = subparsers.add_parser(
-    "device", help="Show information about the device"
+# Info: `loris device info [-v] [-d] <device>`
+info_device_subparser = device_subparsers.add_parser(
+    "info", help="Show information about the device"
 )
-device_subparser.add_argument("DevEUI", type=str, help="DevEUI of the device")
+info_device_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
+)
+info_device_subparser.add_argument(
+    "-d", "--by-eui", action="store_true", help="Select the device by EUI"
+)
+info_device_subparser.add_argument(
+    "device", type=str, help="Friendly name (default) or EUI (-d) of the device"
+)
+info_device_subparser.set_defaults(func=device)
 
-# Validate
+# Rename: `loris device rename [-v] [-d] <device> <new_friendly_name>`
+rename_device_subparser = device_subparsers.add_parser(
+    "rename", help="Rename the device (changes the friendlyName)"
+)
+rename_device_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
+)
+rename_device_subparser.add_argument(
+    "-d", "--by-eui", action="store_true", help="Select the device by EUI"
+)
+rename_device_subparser.add_argument(
+    "device", type=str, help="Friendly name (default) or EUI (-d) of the device"
+)
+rename_device_subparser.add_argument(
+    "new_friendly_name", type=str, help="New friendly name to replace the old one"
+)
+rename_device_subparser.set_defaults(func=rename_device)
+
+# Replace: `loris device replace [-v] [-d] [-x] <old_device> <new_device>`
+replace_device_subparser = device_subparsers.add_parser(
+    "replace", help="Replace the device (requires the same capabilities)"
+)
+replace_device_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
+)
+replace_device_subparser.add_argument(
+    "-d", "--by-eui", action="store_true", help="Select the device by EUI"
+)
+replace_device_subparser.add_argument(
+    "old_device", type=str, help="Friendly name (default) or EUI (-d) of the old device"
+)
+replace_device_subparser.add_argument(
+    "new_device", type=str, help="Friendly name (default) or EUI (-d) of the new device"
+)
+replace_device_subparser.add_argument(
+    "-x",
+    "--discard",
+    action="store_true",
+    help="Discard sensor readings from the replaced device",
+)
+replace_device_subparser.set_defaults(func=replace_device)
+
+# Invoke: `loris device invoke [-d] [-i] <device> <function> [-a arg]`
+invoke_device_subparser = device_subparsers.add_parser(
+    "invoke", help="Invoke the device function"
+)
+invoke_device_subparser.add_argument("device", help="Device name or EUI")
+invoke_device_subparser.add_argument("function", help="Function name to invoke")
+invoke_device_subparser.add_argument(
+    "-d", "--by-eui", action="store_true", help="Select the device by EUI"
+)
+invoke_device_subparser.add_argument(
+    "-n",
+    "--identifier",
+    action="store_true",
+    help="Find the function by it's ID assigned to the device",
+)
+invoke_device_subparser.add_argument(
+    "-a",
+    "--arg",
+    action="append",
+    default=None,
+    help="Pass the argument",
+)
+
+invoke_device_subparser.set_defaults(func=invoke_device)
+
+# Automations
+
+# Validate: `loris validate <filepath>
 validate_subparser = subparsers.add_parser(
     "validate", help="Validate the automation file"
 )
@@ -387,10 +865,15 @@ validate_subparser.add_argument(
 )
 validate_subparser.set_defaults(func=validate)
 
-# Apply
+# Apply: `loris apply <filepath>
 apply_subparser = subparsers.add_parser("apply", help="Apply the automation file")
 apply_subparser.add_argument("filepath", type=str, help="Path to the automation file")
 apply_subparser.set_defaults(func=apply)
+
+# Users
+users_subparser = subparsers.add_parser(
+    "users", help="Show information about the users"
+)
 
 
 def main():
