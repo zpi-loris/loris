@@ -4,6 +4,7 @@ import { modals } from '@mantine/modals';
 import type { DeviceDetailsResponse } from '../../api/types';
 import { CapabilitiesToggle } from './DeviceCapabilities';
 import { useDisconnectDevice } from './hooks';
+import { DevEuiBadge, LastSeenBadge } from "./DeviceBadges.tsx";
 
 export function ActiveDeviceCard({ device, defaultExpanded = false }: {
     device: DeviceDetailsResponse;
@@ -39,12 +40,18 @@ export function ActiveDeviceCard({ device, defaultExpanded = false }: {
         <Card>
             <Group justify="space-between" align="flex-start" wrap="nowrap">
                 <Stack gap={6}>
+                    <div>
+                        <DevEuiBadge devEui={device.devEui} />
+                    </div>
                     <Title order={3}>{device.friendlyName}</Title>
                     {device.deviceName !== device.friendlyName && (
                         <Text size="xs" c="dimmed">
                             Device name: {device.deviceName}
                         </Text>
                     )}
+                    <div>
+                        <LastSeenBadge lastSeen={device.lastSeen} />
+                    </div>
                 </Stack>
                 <Button variant="default" c="red" onClick={confirmDisconnect} loading={disconnect.isPending}>
                     Disconnect
