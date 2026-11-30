@@ -14,7 +14,7 @@ public record UserResponse
         {
             Id = user.Id,
             Username = user.UserName!,
-            Role = user.Role,
+            Role = user.ApplicationRole,
         };
     }
 }

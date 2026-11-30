@@ -1,14 +1,23 @@
+using Loris.Auth;
+using Loris.Contracts.Auth;
+using Loris.Extensions;
+using Loris.Models;
 using Loris.OpenApi;
+using Loris.Results.Errors;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Loris.Controllers;
 
 [ApiController]
 [Route("auth/")]
 [Produces("application/json")]
-public class AuthController : ControllerBase
+public class AuthController(IAuthService authService) : ControllerBase
 {
+    private readonly IAuthService _authService = authService;
+
     /// <summary>
     /// Login user
     /// </summary>
@@ -20,5 +29,8 @@ public class AuthController : ControllerBase
     [ProducesSuccess]
     [ProducesBadRequest]
     [ProducesInvalidCredentials]
-    public Task<IActionResult> Login() => throw new NotImplementedException();
+    public async Task<ActionResult<LoginResponse>> Login(
+        [FromBody] LoginRequest request,
+        CancellationToken ct
+    ) => this.ToActionResult(await _authService.Login(request, ct));
 }
