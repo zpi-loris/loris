@@ -2,7 +2,6 @@
 
 from datetime import datetime
 import socket
-from pprint import pprint
 from requests.adapters import HTTPAdapter
 from urllib3.connectionpool import HTTPConnectionPool
 from urllib3.connection import HTTPConnection
@@ -503,6 +502,91 @@ def replace_device(args):
     print()
 
 
+def invoke_device(args):
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+
+    # Find the FunctionId
+    if args.by_eui:
+        request_url = f"{base_url}/devices/by-eui/{args.device}"
+    else:
+        request_url = f"{base_url}/devices/by-name/{args.device}"
+
+    try:
+        r = session.get(request_url, headers=headers)
+        if not r.ok:
+            print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        device = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    function_id = ""
+
+    for function in device["functions"]:
+        if args.identifier:
+            if function.get("deviceFunctionId") == args.function:
+                function_id = function.get("functionId")
+                break
+        else:
+            if function.get("name") == args.function:
+                function_id = function.get("functionId")
+                break
+
+    # Invoke the FunctionId
+    request_url = f"{base_url}/functions/{function_id}/invoke"
+
+    if args.arg:
+        payload = {"arg": args.arg}
+
+    try:
+        if args.arg:
+            session.post(request_url, headers=headers, json=payload)
+
+        if not r.ok:
+            print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"Function {args.function} called successfully!")
+
+
 def apply(args):
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
     request_url = f"{base_url}/automations/apply"
@@ -744,6 +828,31 @@ replace_device_subparser.add_argument(
     help="Discard sensor readings from the replaced device",
 )
 replace_device_subparser.set_defaults(func=replace_device)
+
+# Invoke: `loris device invoke [-d] [-i] <device> <function> [-a arg]`
+invoke_device_subparser = device_subparsers.add_parser(
+    "invoke", help="Invoke the device function"
+)
+invoke_device_subparser.add_argument("device", help="Device name or EUI")
+invoke_device_subparser.add_argument("function", help="Function name to invoke")
+invoke_device_subparser.add_argument(
+    "-d", "--by-eui", action="store_true", help="Select the device by EUI"
+)
+invoke_device_subparser.add_argument(
+    "-n",
+    "--identifier",
+    action="store_true",
+    help="Find the function by it's ID assigned to the device",
+)
+invoke_device_subparser.add_argument(
+    "-a",
+    "--arg",
+    action="append",
+    default=None,
+    help="Pass the argument",
+)
+
+invoke_device_subparser.set_defaults(func=invoke_device)
 
 # Automations
 
