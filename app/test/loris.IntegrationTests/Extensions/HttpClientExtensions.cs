@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using Loris.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace loris.IntegrationTests.Extensions;
