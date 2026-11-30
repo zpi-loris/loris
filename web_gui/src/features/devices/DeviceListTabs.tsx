@@ -9,10 +9,10 @@ export function DeviceListTabs() {
     return (
         <Tabs value={pathname} onChange={(value) => value && navigate(value)}>
             <Tabs.List>
-                <Tabs.Tab value="/devices/pending" leftSection={<IconInbox size={16} />}>
+                <Tabs.Tab value="/devices/pending" leftSection={<IconInbox size={16} />} style={{ cursor: 'pointer' }}>
                     Pending
                 </Tabs.Tab>
-                <Tabs.Tab value="/devices/ignored" leftSection={<IconEyeOff size={16} />}>
+                <Tabs.Tab value="/devices/ignored" leftSection={<IconEyeOff size={16} />} style={{ cursor: 'pointer' }}>
                     Ignored
                 </Tabs.Tab>
             </Tabs.List>

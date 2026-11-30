@@ -9,7 +9,7 @@ export const theme = createTheme({
     components: {
         Card: Card.extend({ defaultProps: { withBorder: true, padding: 'lg', radius: 'md' } }),
         Paper: Paper.extend({ defaultProps: { radius: 'md' } }),
-        Button: Button.extend({ defaultProps: { radius: 'md' } }),
+        Button: Button.extend({ defaultProps: { radius: 'md' }, styles: { root: { cursor: 'pointer' } }, }),
         Badge: Badge.extend({ styles: { root: { textTransform: 'none' } } }),
     },
 });

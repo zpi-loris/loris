@@ -21,7 +21,7 @@ export function CapabilitiesToggle({ expanded, onToggle, sensorCount, functionCo
     const label = formatCapabilities(sensorCount, functionCount);
     const Icon = expanded ? IconChevronDown : IconChevronRight;
     return (
-        <UnstyledButton onClick={onToggle} disabled={disabled} aria-expanded={expanded}>
+        <UnstyledButton onClick={onToggle} disabled={disabled} aria-expanded={expanded} style={{cursor: 'pointer'}}>
             <Group gap={6}>
                 {!disabled && <Icon size={16} />}
                 <Text fw={600} c={disabled ? 'dimmed' : undefined}>
