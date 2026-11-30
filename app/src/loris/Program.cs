@@ -80,6 +80,7 @@ builder.Services.AddTransient<IChirpstackService, ChirpstackService>();
 builder.Services.AddTransient<IAutomationService, AutomationService>();
 builder.Services.AddTransient<IDeviceService, DeviceService>();
 builder.Services.AddTransient<IFunctionService, FunctionService>();
+builder.Services.AddTransient<ISensorService, SensorService>();
 builder.Services.AddTransient<IUserService, UserService>();
 builder.Services.AddTransient<IAuthService, AuthService>();
 builder.Services.AddTransient<ITokenService, TokenService>();

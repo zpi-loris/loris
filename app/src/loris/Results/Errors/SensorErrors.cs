@@ -6,7 +6,7 @@ public static class SensorErrors
         Error.NotFound("Sensors.NotFound", $"No sensor was found with the sensorId {sensorId}.");
 
     public static Error NotNumeric(Guid sensorId, string foundType) =>
-        Error.NotFound(
+        Error.Validation(
             "Sensors.NotNumeric",
             $"Sensor {sensorId} is of {foundType} type. Must be numeric (float, int) instead."
         );
