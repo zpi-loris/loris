@@ -1,0 +1,12 @@
+---
+- id: 42e40ec4-71d9-416c-9fe5-f6eda4f52928
+  name: Food disepnesr
+  triggers:
+    - time:
+        time: "14:28"
+  conditions: []
+  actions:
+    - device-call:
+        deviceName: kind-dingo140548
+        functionName: Food dispenser
+        value: "1"
