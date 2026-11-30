@@ -318,8 +318,6 @@ def device(args):
     print_device(device, args.verbose)
     print()
 
-    yaml_string = yaml.safe_dump(r.json())
-    pprint(yaml_string)
     """
     if args.rename:
         if args.by_eui:
@@ -581,7 +579,6 @@ apply_subparser.set_defaults(func=apply)
 users_subparser = subparsers.add_parser(
     "users", help="Show information about the users"
 )
-device_subparser.set_defaults(func=users)
 
 
 def main():
@@ -605,3 +602,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    irint(device, yaml_string)
