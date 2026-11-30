@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Card, Divider, Group, Stack, Text, Title } from '@mantine/core';
 import type { DeviceDetailsResponse } from '../../api/types';
 import { DeviceCapabilities } from './DeviceCapabilities';
-import { formatDateTime } from "../../utils/format.ts";
+import { formatDateTime, formatDevEui } from "../../utils/format.ts";
 
 export function DeviceSummaryCard({ device, actions }: {
     device: DeviceDetailsResponse;
@@ -14,7 +14,7 @@ export function DeviceSummaryCard({ device, actions }: {
                 <Stack gap={6}>
                     <Title order={3}>{device.deviceName}</Title>
                     <Text size="xs" c="dimmed">
-                        DevEUI: {device.devEui} · Last seen {formatDateTime(device.lastSeen)}
+                        DevEUI: {formatDevEui(device.devEui)} · Last seen {formatDateTime(device.lastSeen)}
                     </Text>
                 </Stack>
                 {actions && (
