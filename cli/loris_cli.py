@@ -415,7 +415,7 @@ def rename_device(args):
         r = session.patch(
             request_url,
             headers=headers,
-            data={"newFriendlyName": args.new_friendly_name},
+            json={"newFriendlyName": args.new_friendly_name},
         )
         if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
