@@ -18,3 +18,9 @@ export const ignoreDevice = (deviceId: Uuid, revert = false) =>
         method: 'POST',
         query: { revert },
     });
+
+export const disconnectDevice = (deviceId: Uuid, force = false) =>
+    apiFetch<DeviceResponse>(`/api/devices/by-id/${encodeURIComponent(deviceId)}/disconnect`, {
+        method: 'POST',
+        query: { force },
+    });

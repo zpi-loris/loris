@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { acceptDevice, getDevices, ignoreDevice, renameDevice, } from '../../api/endpoints';
+import { acceptDevice, disconnectDevice, getDevices, ignoreDevice, renameDevice, } from '../../api/endpoints';
 import { queryKeys } from '../../api/queryKeys';
 import type { DeviceResponse, DeviceStatus } from '../../api/types';
 import { REFETCH_INTERVAL_MS } from '../../config';
@@ -55,6 +55,17 @@ export function useIgnoreDevice() {
             ),
         onError: (error, { revert }) =>
             notifyError(revert ? 'Could not restore device' : 'Could not ignore device', error),
+        onSettled: invalidate,
+    });
+}
+
+export function useDisconnectDevice() {
+    const invalidate = useInvalidateDevices();
+    return useMutation({
+        mutationFn: (device: DeviceResponse) =>
+            disconnectDevice(device.deviceId, device.deviceStatus !== 'active'),
+        onSuccess: (_, device) => notifySuccess('Device disconnected', device.friendlyName),
+        onError: (error) => notifyError('Could not disconnect device', error),
         onSettled: invalidate,
     });
 }
