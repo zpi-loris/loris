@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Loris.Contracts.Device;
 using Loris.Data;
+using loris.IntegrationTests.Extensions;
 using loris.IntegrationTests.Fakes;
 using Loris.Models;
 using Loris.Protocol;
@@ -15,12 +16,11 @@ using Microsoft.Extensions.Options;
 
 namespace loris.IntegrationTests.Controllers;
 
-[Collection(TimescaleDbApplicationFactory.CollectionKey)]
-public sealed class DevicesControllerTests(
-    TimescaleDbApplicationFactory timescaleDbApplicationFactory
-) : IAsyncLifetime
+[Collection(LorisApplicationFactory.CollectionKey)]
+public sealed class DevicesControllerTests(LorisApplicationFactory timescaleDbApplicationFactory)
+    : IAsyncLifetime
 {
-    private readonly TimescaleDbApplicationFactory _appFactory = timescaleDbApplicationFactory;
+    private readonly LorisApplicationFactory _appFactory = timescaleDbApplicationFactory;
 
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
@@ -96,6 +96,8 @@ public sealed class DevicesControllerTests(
     private static JsonSerializerOptions GetJsonOptions(WebApplicationFactory<Program> factory) =>
         factory.Services.GetRequiredService<IOptions<JsonOptions>>().Value.JsonSerializerOptions;
 
+    private string GetTokenFor(Role role) => _appFactory.GetTokenFor(role);
+
     [Fact]
     public async Task Get_GetDevices_ReturnsDeviceDetailsResponseListWhenMoreThanOneExists()
     {
@@ -105,7 +107,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(_appFactory);
         var expectedResponse = DeviceDetailsResponse.FromModel(device);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.GetAsync("/api/devices/", CancellationToken.None);
@@ -169,7 +171,7 @@ public sealed class DevicesControllerTests(
                 expectedResponse.Add(DeviceDetailsResponse.FromModel(device));
             }
         }
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.GetAsync(
@@ -202,7 +204,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(_appFactory);
         var expectedResponse = DeviceDetailsResponse.FromModel(device);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.GetAsync(
@@ -226,7 +228,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         var nonExistentId = Guid.NewGuid();
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.GetAsync(
@@ -253,7 +255,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(_appFactory);
         var expectedResponse = DeviceDetailsResponse.FromModel(device);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.GetAsync(
@@ -277,7 +279,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         var nonExistentEui = DevEui.Parse("FFEEDDCCBBAA2211");
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.GetAsync(
@@ -304,7 +306,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(_appFactory);
         var expectedResponse = DeviceDetailsResponse.FromModel(device);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.GetAsync(
@@ -327,7 +329,7 @@ public sealed class DevicesControllerTests(
     {
         // Arrange
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.GetAsync(
@@ -355,7 +357,7 @@ public sealed class DevicesControllerTests(
         var request = new RenameDeviceRequest { NewFriendlyName = "loris_renamed" };
         var jsonOptions = GetJsonOptions(_appFactory);
         var stateCache = _appFactory.Services.GetRequiredService<IStateCache>();
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PatchAsJsonAsync(
@@ -383,7 +385,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         var request = new RenameDeviceRequest { NewFriendlyName = "loris_renamed" };
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PatchAsJsonAsync(
@@ -421,7 +423,7 @@ public sealed class DevicesControllerTests(
 
         var request = new RenameDeviceRequest { NewFriendlyName = device2.FriendlyName };
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PatchAsJsonAsync(
@@ -451,7 +453,7 @@ public sealed class DevicesControllerTests(
         var request = new RenameDeviceRequest { NewFriendlyName = "loris_renamed" };
         var jsonOptions = GetJsonOptions(_appFactory);
         var stateCache = _appFactory.Services.GetRequiredService<IStateCache>();
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PatchAsJsonAsync(
@@ -480,7 +482,7 @@ public sealed class DevicesControllerTests(
         var nonExistentEui = DevEui.Parse("FFEEDDCCBBAA2211");
         var request = new RenameDeviceRequest { NewFriendlyName = "loris_renamed" };
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PatchAsJsonAsync(
@@ -518,7 +520,7 @@ public sealed class DevicesControllerTests(
 
         var request = new RenameDeviceRequest { NewFriendlyName = device2.FriendlyName };
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PatchAsJsonAsync(
@@ -548,7 +550,7 @@ public sealed class DevicesControllerTests(
         var request = new RenameDeviceRequest { NewFriendlyName = "loris_renamed" };
         var jsonOptions = GetJsonOptions(_appFactory);
         var stateCache = _appFactory.Services.GetRequiredService<IStateCache>();
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PatchAsJsonAsync(
@@ -576,7 +578,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         var request = new RenameDeviceRequest { NewFriendlyName = "loris_renamed" };
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PatchAsJsonAsync(
@@ -614,7 +616,7 @@ public sealed class DevicesControllerTests(
 
         var request = new RenameDeviceRequest { NewFriendlyName = device2.FriendlyName };
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PatchAsJsonAsync(
@@ -649,7 +651,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(_appFactory);
         var stateCache = _appFactory.Services.GetRequiredService<IStateCache>();
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -687,7 +689,7 @@ public sealed class DevicesControllerTests(
         await SeedDevicesAsync(_appFactory, device);
 
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -712,7 +714,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         var nonExistentId = Guid.NewGuid();
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -746,7 +748,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(_appFactory);
         var stateCache = _appFactory.Services.GetRequiredService<IStateCache>();
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -784,7 +786,7 @@ public sealed class DevicesControllerTests(
         await SeedDevicesAsync(_appFactory, device);
 
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -808,7 +810,7 @@ public sealed class DevicesControllerTests(
     {
         // Arrange
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -842,7 +844,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(_appFactory);
         var stateCache = _appFactory.Services.GetRequiredService<IStateCache>();
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -880,7 +882,7 @@ public sealed class DevicesControllerTests(
         await SeedDevicesAsync(_appFactory, device);
 
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -905,7 +907,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         var nonExistentEui = DevEui.Parse("FFEEDDCCBBAA2211");
         var jsonOptions = GetJsonOptions(_appFactory);
-        var client = _appFactory.CreateClient();
+        var client = _appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -934,7 +936,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -973,7 +975,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1004,7 +1006,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1040,7 +1042,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1066,7 +1068,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         using var appFactory = WithChirpstackService<FakeChirpstackServiceWithSuccess>();
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1095,7 +1097,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1134,7 +1136,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1165,7 +1167,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1201,7 +1203,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1227,7 +1229,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         using var appFactory = WithChirpstackService<FakeChirpstackServiceWithSuccess>();
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1256,7 +1258,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1295,7 +1297,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1326,7 +1328,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1362,7 +1364,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1389,7 +1391,7 @@ public sealed class DevicesControllerTests(
         using var appFactory = WithChirpstackService<FakeChirpstackServiceWithSuccess>();
         var nonExistentEui = DevEui.Parse("FFEEDDCCBBAA2211");
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1426,7 +1428,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1458,7 +1460,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1489,7 +1491,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1525,7 +1527,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1553,7 +1555,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         using var appFactory = WithChirpstackService<FakeChirpstackServiceWithSuccess>();
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1590,7 +1592,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1622,7 +1624,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1653,7 +1655,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1689,7 +1691,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1717,7 +1719,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         using var appFactory = WithChirpstackService<FakeChirpstackServiceWithSuccess>();
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1754,7 +1756,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1783,7 +1785,7 @@ public sealed class DevicesControllerTests(
         var unknownEui = DevEui.Parse("FFEEDDCCBBAA2211");
         var expectedResponse = DeviceResponse.FromModel(new Device());
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1822,7 +1824,7 @@ public sealed class DevicesControllerTests(
         }
 
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1869,7 +1871,7 @@ public sealed class DevicesControllerTests(
         }
 
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1912,7 +1914,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device.DevEui] = device;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -1939,7 +1941,7 @@ public sealed class DevicesControllerTests(
         using var appFactory = WithChirpstackService<FakeChirpstackServiceWithSuccess>();
         var nonExistentEui = DevEui.Parse("FFEEDDCCBBAA2211");
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
 
         // Act
         var httpResponse = await client.PostAsync(
@@ -2005,7 +2007,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[originalDevEui] = device1;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = device2.DeviceId };
@@ -2097,7 +2099,7 @@ public sealed class DevicesControllerTests(
 
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = withKey };
@@ -2152,7 +2154,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device1.DevEui] = device1;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = device2.DeviceId };
@@ -2203,7 +2205,7 @@ public sealed class DevicesControllerTests(
         await SeedDevicesAsync(appFactory, device1, device2);
 
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest
@@ -2262,7 +2264,7 @@ public sealed class DevicesControllerTests(
             scenario == "originalNotFound" ? HttpStatusCode.NotFound : HttpStatusCode.BadRequest;
 
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = withKey };
@@ -2316,7 +2318,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device1.DevEui] = device1;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = device2.DeviceId };
@@ -2379,7 +2381,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device1.DevEui] = device1;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = withKey };
@@ -2435,7 +2437,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device1.DevEui] = device1;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = device2.FriendlyName };
@@ -2490,7 +2492,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device1.DevEui] = device1;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = device2.FriendlyName };
@@ -2521,7 +2523,7 @@ public sealed class DevicesControllerTests(
         // Arrange
         using var appFactory = WithChirpstackService<FakeChirpstackServiceWithSuccess>();
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = Guid.NewGuid() };
@@ -2581,7 +2583,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device1.DevEui] = device1;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = withKey };
@@ -2637,7 +2639,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device1.DevEui] = device1;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = device2.DevEui };
@@ -2692,7 +2694,7 @@ public sealed class DevicesControllerTests(
         var jsonOptions = GetJsonOptions(appFactory);
         var stateCache = appFactory.Services.GetRequiredService<IStateCache>();
         stateCache[device1.DevEui] = device1;
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = device2.DevEui };
@@ -2724,7 +2726,7 @@ public sealed class DevicesControllerTests(
         using var appFactory = WithChirpstackService<FakeChirpstackServiceWithSuccess>();
         var nonExistentEui = DevEui.Parse("FFEEDDCCBBAA2211");
         var jsonOptions = GetJsonOptions(appFactory);
-        var client = appFactory.CreateClient();
+        var client = appFactory.CreateClient().AuthenticateWith(GetTokenFor(Role.Admin));
         var token = TestContext.Current.CancellationToken;
 
         var replaceRequest = new DeviceReplaceRequest { With = Guid.NewGuid() };

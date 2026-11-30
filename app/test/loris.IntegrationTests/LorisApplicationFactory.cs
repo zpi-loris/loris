@@ -1,6 +1,9 @@
 using System.Data.Common;
+using Loris.Auth;
 using Loris.Data;
-using Loris.Jobs;
+using loris.IntegrationTests.Fakes;
+using Loris.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -9,9 +12,11 @@ using Testcontainers.PostgreSql;
 
 namespace loris.IntegrationTests;
 
-public sealed class TimescaleDbApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public sealed class LorisApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string CollectionKey = "HostWithTimescale";
+
+    public List<FakeUser> Users { get; set; } = [];
 
     private readonly PostgreSqlContainer _timescaleContainer = new PostgreSqlBuilder(
         "timescale/timescaledb:latest-pg18"
@@ -33,6 +38,9 @@ public sealed class TimescaleDbApplicationFactory : WebApplicationFactory<Progra
         _dbConnection = new NpgsqlConnection(_timescaleContainer.GetConnectionString());
         await _dbConnection.OpenAsync();
         await InitializeRespawnerAsync();
+
+        // seed first users
+        await SeedUsersAsync();
     }
 
     public override async ValueTask DisposeAsync()
@@ -44,6 +52,22 @@ public sealed class TimescaleDbApplicationFactory : WebApplicationFactory<Progra
     public async Task ResetDatabaseAsync()
     {
         await _respawner.ResetAsync(_dbConnection);
+        await SeedUsersAsync();
+    }
+
+    public string GetTokenFor(Role role)
+    {
+        var fakeUser =
+            Users.FirstOrDefault(u => u.ApplicationRole == role)
+            ?? throw new InvalidOperationException(
+                $"There is no fake {role} in the web app factory list"
+            );
+
+        var (token, _) = Services
+            .GetRequiredService<ITokenService>()
+            .CreateToken(fakeUser.GetPartialUser());
+
+        return token;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -79,6 +103,13 @@ public sealed class TimescaleDbApplicationFactory : WebApplicationFactory<Progra
     {
         Environment.SetEnvironmentVariable("Chirpstack:Integration:Host", "0.0.0.0");
         Environment.SetEnvironmentVariable("Chirpstack:DeviceService:Host", "0.0.0.0");
+        Environment.SetEnvironmentVariable(
+            "JwtSettings:Key",
+            "this-is-a-demo-key-please-replace-with-a-long-random-secret-256-bit"
+        );
+        Environment.SetEnvironmentVariable("JwtSettings:Issuer", "https://loris.com");
+        Environment.SetEnvironmentVariable("JwtSettings:Audience", "https://loris-api.com");
+        Environment.SetEnvironmentVariable("JwtSettings:ExpiryMinutes", "15");
     }
 
     private async Task InitializeRespawnerAsync()
@@ -88,7 +119,42 @@ public sealed class TimescaleDbApplicationFactory : WebApplicationFactory<Progra
             new RespawnerOptions { SchemasToInclude = ["public"], DbAdapter = DbAdapter.Postgres }
         );
     }
+
+    private async Task SeedUsersAsync()
+    {
+        using var scope = Services.CreateScope();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<UserRole>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+
+        foreach (var item in Enum.GetValues<Role>())
+        {
+            var role = item.ToString();
+            if (!await roleManager.RoleExistsAsync(role))
+            {
+                await roleManager.CreateAsync(new UserRole(role));
+            }
+        }
+
+        Users =
+        [
+            new("someAdmin", "Admin123", Role.Admin),
+            new("someViewer", "Viewer123", Role.Viewer),
+        ];
+
+        foreach (var fake in Users)
+        {
+            var user = new User
+            {
+                Id = fake.Id,
+                UserName = fake.Username,
+                ApplicationRole = fake.ApplicationRole,
+            };
+
+            await userManager.CreateAsync(user, fake.Password);
+            await userManager.AddToRoleAsync(user, fake.ApplicationRole.ToString());
+        }
+    }
 }
 
-[CollectionDefinition(TimescaleDbApplicationFactory.CollectionKey)]
-public class DatabaseCollection : ICollectionFixture<TimescaleDbApplicationFactory> { }
+[CollectionDefinition(LorisApplicationFactory.CollectionKey)]
+public class DatabaseCollection : ICollectionFixture<LorisApplicationFactory> { }

@@ -1,9 +1,9 @@
 namespace loris.IntegrationTests.Controllers;
 
-[Collection(TimescaleDbApplicationFactory.CollectionKey)]
-public class AutomationsControllerTests(TimescaleDbApplicationFactory timescaleDbApplicationFactory)
+[Collection(LorisApplicationFactory.CollectionKey)]
+public class AutomationsControllerTests(LorisApplicationFactory timescaleDbApplicationFactory)
 {
-    private readonly TimescaleDbApplicationFactory _appFactory = timescaleDbApplicationFactory;
+    private readonly LorisApplicationFactory _appFactory = timescaleDbApplicationFactory;
 
     [Fact]
     public void Test1()

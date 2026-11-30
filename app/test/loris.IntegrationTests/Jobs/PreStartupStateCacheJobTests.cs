@@ -7,11 +7,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace loris.IntegrationTests.Jobs;
 
-[Collection(TimescaleDbApplicationFactory.CollectionKey)]
-public sealed class PreStartupStateCacheJobTests(TimescaleDbApplicationFactory appFactory)
+[Collection(LorisApplicationFactory.CollectionKey)]
+public sealed class PreStartupStateCacheJobTests(LorisApplicationFactory appFactory)
     : IAsyncLifetime
 {
-    private readonly TimescaleDbApplicationFactory _appFactory = appFactory;
+    private readonly LorisApplicationFactory _appFactory = appFactory;
 
     public async ValueTask DisposeAsync()
     {
