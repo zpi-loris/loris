@@ -1,4 +1,4 @@
-import type { DeviceDetailsResponse, DeviceResponse, DeviceStatus, Uuid } from "./types.ts";
+import type { DeviceDetailsResponse, DeviceResponse, DeviceStatus, SensorReadingResponse, Uuid } from "./types.ts";
 import { apiFetch } from "./client.ts";
 
 export const getDevices = (status?: DeviceStatus[], signal?: AbortSignal) =>
@@ -29,4 +29,10 @@ export const invokeFunction = (functionId: Uuid, arg?: boolean | number | string
     apiFetch<void>(`/api/functions/${encodeURIComponent(functionId)}/invoke`, {
         method: 'POST',
         body: { arg: arg === undefined ? '' : arg },
+    });
+
+export const getSensorReadings = (sensorId: Uuid, from: Date, to: Date, signal?: AbortSignal) =>
+    apiFetch<SensorReadingResponse[]>(`/api/sensors/${encodeURIComponent(sensorId)}/readings`, {
+        query: { from: from.toISOString(), to: to.toISOString() },
+        signal,
     });

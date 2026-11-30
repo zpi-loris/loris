@@ -21,3 +21,16 @@ export function formatMinutesAgo(minutes: number): string {
 export function formatDevEui(devEui: string): string {
     return devEui.toUpperCase().match(/.{1,2}/g)?.join(':') ?? devEui;
 }
+
+export function toNumber(value: unknown): number | null {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value === 'string' && value.trim() !== '') {
+        const n = Number(value);
+        return Number.isFinite(n) ? n : null;
+    }
+    return null;
+}
+
+export function formatNumber(n: number, maximumFractionDigits = 5): string {
+    return n.toLocaleString(undefined, { maximumFractionDigits });
+}

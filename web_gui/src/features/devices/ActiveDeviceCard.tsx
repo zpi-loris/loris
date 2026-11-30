@@ -4,11 +4,15 @@ import { modals } from '@mantine/modals';
 import type { DeviceDetailsResponse } from '../../api/types';
 import { CapabilitiesToggle } from './DeviceCapabilities';
 import { useDisconnectDevice } from './hooks';
-import { DevEuiBadge, LastSeenBadge } from "./DeviceBadges.tsx";
-import { FunctionInvoker } from "./FunctionInvoker.tsx";
+import { DevEuiBadge, LastSeenBadge } from './DeviceBadges.tsx';
+import { FunctionInvoker } from './FunctionInvoker.tsx';
+import { SensorPanel } from '../sensors/SensorPanel.tsx';
+import { IconPin } from '@tabler/icons-react';
+import type { TimeRangeKey } from '../sensors/timeRange.ts';
 
-export function ActiveDeviceCard({ device, defaultExpanded = false }: {
+export function ActiveDeviceCard({ device, range, defaultExpanded = false }: {
     device: DeviceDetailsResponse;
+    range: TimeRangeKey;
     defaultExpanded?: boolean;
 }) {
     const [expanded, setExpanded] = useState(defaultExpanded);
@@ -75,6 +79,25 @@ export function ActiveDeviceCard({ device, defaultExpanded = false }: {
                         {sensors.length > 0 && (
                             <Stack gap="sm">
                                 <Text fw={700}>Sensors:</Text>
+                                {sensors.map((sensor) => {
+                                    return (
+                                        <SensorPanel
+                                            key={sensor.sensorId}
+                                            sensor={sensor}
+                                            range={range}
+                                            enabled={expanded}
+                                            actions={
+                                                <Button
+                                                    variant="default"
+                                                    size="xs"
+                                                    leftSection={<IconPin size={16}/>}
+                                                >
+                                                    Add to Dashboard
+                                                </Button>
+                                            }
+                                        />
+                                    );
+                                })}
                             </Stack>
                         )}
 

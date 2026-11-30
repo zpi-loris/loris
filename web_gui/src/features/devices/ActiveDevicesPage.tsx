@@ -8,11 +8,13 @@ import { Link } from 'react-router';
 import { queryKeys } from '../../api/queryKeys';
 import { EmptyState, QueryContent } from '../../components/QueryState';
 import { PageHeader } from '../../components/PageHeader';
-import { ActiveDeviceCard } from "./ActiveDeviceCard.tsx";
+import { ActiveDeviceCard } from './ActiveDeviceCard.tsx';
+import { useTimeRange } from '../sensors/timeRange.ts';
 
 export function ActiveDevicesPage() {
     const queryClient = useQueryClient();
     const query = useDevices(['active']);
+    const [range] = useTimeRange('loris.range.active-devices');
 
     const refreshAll = useCallback(
         () =>
@@ -57,6 +59,7 @@ export function ActiveDevicesPage() {
                             <ActiveDeviceCard
                                 key={device.deviceId}
                                 device={device}
+                                range={range}
                                 defaultExpanded={devices.length === 1}
                             />
                         ))}

@@ -87,3 +87,10 @@ export interface DeviceDetailsResponse extends DeviceResponse {
     functions?: FunctionResponse[];
     sensors?: SensorResponse[];
 }
+
+export type ReadingValue = boolean | number | string;
+
+export interface SensorReadingResponse {
+    time?: IsoDateTime;
+    value?: ReadingValue;
+}
