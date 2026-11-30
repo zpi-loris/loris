@@ -172,10 +172,10 @@ def accept(args):
 
         sys.exit(1)
 
+    print(f"Device {args.device} accepted successfully!")
     yaml_string = yaml.safe_dump(r.json())
     yaml_dict = yaml.safe_load(yaml_string)
-    print(yaml_dict)
-    print(f"Device {args.device} accepted successfully!")
+    print_device(yaml_dict)
 
 
 def disconnect(args):
@@ -204,6 +204,9 @@ def disconnect(args):
         sys.exit(1)
 
     print(f"Device {args.device} disconnected")
+    yaml_string = yaml.safe_dump(r.json())
+    yaml_dict = yaml.safe_load(yaml_string)
+    print_device(yaml_dict)
 
 
 def ignore(args):
@@ -240,6 +243,9 @@ def ignore(args):
         print(f"Device {args.device} is no longer being ignored")
     else:
         print(f"Device {args.device} ignored")
+    yaml_string = yaml.safe_dump(r.json())
+    yaml_dict = yaml.safe_load(yaml_string)
+    print_device(yaml_dict)
 
 
 def list_devices(args):
