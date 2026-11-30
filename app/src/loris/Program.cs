@@ -1,3 +1,6 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -13,8 +16,10 @@ using Loris.Models;
 using Loris.MQTT.Client;
 using loris.Services;
 using Loris.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
 // I was unaware that this implicitly sets up UseRouting and UseEndpoints
@@ -75,6 +80,7 @@ builder.Services.AddTransient<IChirpstackService, ChirpstackService>();
 builder.Services.AddTransient<IAutomationService, AutomationService>();
 builder.Services.AddTransient<IDeviceService, DeviceService>();
 builder.Services.AddTransient<IUserService, UserService>();
+builder.Services.AddTransient<ITokenService, TokenService>();
 
 // Chirpstacks integration background service and device grpc downlink service
 builder.Services.AddChirpstackIntegration<ChirpstackIntegrationHandler>(builder.Configuration);
@@ -102,8 +108,11 @@ builder.Services.Configure<RouteOptions>(options =>
     options.LowercaseUrls = true;
 });
 
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
+var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSettings>()!;
+
 builder
-    .Services.AddIdentity<User, UserRole>(options =>
+    .Services.AddIdentityCore<User>(options =>
     {
         // identity user
         options.User.RequireUniqueEmail = false;
@@ -120,7 +129,37 @@ builder
         options.SignIn.RequireConfirmedEmail = false;
         options.SignIn.RequireConfirmedPhoneNumber = false;
     })
+    .AddRoles<UserRole>()
     .AddEntityFrameworkStores<LorisDbContext>();
+
+builder
+    .Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    // .Services.AddAuthentication(options =>
+    // {
+    //     // NOTE: apparently this must be declared explicitly instead of just passing
+    //     // the default scheme like above
+    //     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    //     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    // })
+    .AddJwtBearer(options =>
+    {
+        // disables the old xml claim type URIs
+        options.MapInboundClaims = false;
+        options.IncludeErrorDetails = builder.Environment.IsDevelopment();
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtSettings.Issuer,
+            ValidAudience = jwtSettings.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key)),
+            ClockSkew = TimeSpan.Zero,
+            NameClaimType = JwtRegisteredClaimNames.Name,
+            RoleClaimType = "role",
+        };
+    });
 
 builder
     .Services.AddAuthorizationBuilder()
@@ -143,8 +182,8 @@ var app = builder.Build();
 // development open api and docs serving
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/openapi/v1.json", "v1");
