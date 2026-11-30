@@ -16,12 +16,20 @@ public record AutomationDto(
 {
     public static AutomationDto FromModel(Automation model, JsonSerializerOptions options)
     {
+        // override the options, because apparently postgres
+        // is saving the json field in a random order, and polymorphic
+        // deserialization need "$type" as the first field, otherwise it throws an exception
+        var jsonOptions = new JsonSerializerOptions(options)
+        {
+            AllowOutOfOrderMetadataProperties = true,
+        };
+
         return new AutomationDto(
             model.AutomationId,
             model.Name,
-            JsonSerializer.Deserialize<ITriggerDto[]>(model.Triggers, options)!,
-            JsonSerializer.Deserialize<IConditionDto[]>(model.Conditions, options)!,
-            JsonSerializer.Deserialize<IActionDto[]>(model.Actions, options)!
+            JsonSerializer.Deserialize<ITriggerDto[]>(model.Triggers, jsonOptions)!,
+            JsonSerializer.Deserialize<IConditionDto[]>(model.Conditions, jsonOptions)!,
+            JsonSerializer.Deserialize<IActionDto[]>(model.Actions, jsonOptions)!
         );
     }
 }
