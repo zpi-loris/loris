@@ -9,6 +9,7 @@ import { useManualRefresh } from '../../utils/useManualRefresh';
 import { AcceptDeviceModal } from './AcceptDeviceModal';
 import { DeviceSummaryCard } from './DeviceSummaryCard';
 import { useDevices, useIgnoreDevice } from './hooks';
+import { DeviceListTabs } from "./DeviceListTabs.tsx";
 
 export function PendingDevicesPage() {
     const query = useDevices(['pending']);
@@ -41,6 +42,7 @@ export function PendingDevicesPage() {
                     </Button>
                 }
             />
+            <DeviceListTabs />
 
             <QueryContent
                 query={query}
