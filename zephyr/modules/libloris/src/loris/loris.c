@@ -117,6 +117,14 @@ MIN_HEAP_DEFINE_STATIC(
     compare
 );
 
+struct k_work_delayable delayed_hello_ul;
+uplink_t hello_ul = { .payload.ping.type = UP_PING_TYPE_HELLO,
+                      .payload_type = UPLINK_PAYLOAD_TYPE_PING };
+
+void delayed_handler(struct k_work* work) {
+  k_msgq_put(&ul_q, &hello_ul, K_NO_WAIT);
+}
+
 extern void ul_thread(void* capabilities, void* unused1, void* unused2) {
   /* 1. Check if the device is connected
    *  1.a) If it's connected, proceed with the usual sensor reporting
@@ -281,6 +289,12 @@ extern void dl_thread(void* capabilities, void* unused1, void* unused2) {
                   func->name.ptr
               );
             }
+            if (func->wake_interval_sec > 0) {
+              k_work_schedule(
+                  &delayed_hello_ul,
+                  K_SECONDS(func->wake_interval_sec)
+              );
+            }
           }
         }
       }
@@ -356,6 +370,8 @@ K_THREAD_STACK_DEFINE(dl_comm_stack_area, DL_COMM_THREAD_SIZE);
 void lr_start(capabilities_t* capabilities) {
   lr_lw_register_downlink_callback(&dl_cb, &dl_callback);
 
+  k_work_init_delayable(&delayed_hello_ul, delayed_handler);
+
   char dl_q_buf[sizeof(downlink_t) * DL_Q_SIZE];
   char ul_q_buf[sizeof(uplink_t) * UL_Q_SIZE];
   char lora_q_buf[sizeof(lr_data_t) * DL_Q_SIZE];
@@ -425,8 +441,6 @@ void lr_start(capabilities_t* capabilities) {
   k_thread_start(dl_comm_tid);
 
 #ifdef CONFIG_LORIS_ENABLE_WAKE
-  uplink_t hello_ul = { .payload.ping.type = UP_PING_TYPE_HELLO,
-                        .payload_type = UPLINK_PAYLOAD_TYPE_PING };
 #endif
 
   while (1) {
