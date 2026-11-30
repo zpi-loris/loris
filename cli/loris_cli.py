@@ -174,9 +174,9 @@ def accept(args):
 
     print(f"Device {args.device} accepted successfully!")
     yaml_string = yaml.safe_dump(r.json())
-    yaml_dict = yaml.safe_load(yaml_string)
+    device = yaml.safe_load(yaml_string)
     print()
-    print_device(yaml_dict)
+    print_device(device, args.verbose)
 
 
 def disconnect(args):
@@ -206,9 +206,9 @@ def disconnect(args):
 
     print(f"Device {args.device} disconnected")
     yaml_string = yaml.safe_dump(r.json())
-    yaml_dict = yaml.safe_load(yaml_string)
+    device = yaml.safe_load(yaml_string)
     print()
-    print_device(yaml_dict)
+    print_device(device, args.verbose)
 
 
 def ignore(args):
@@ -246,9 +246,9 @@ def ignore(args):
     else:
         print(f"Device {args.device} ignored")
     yaml_string = yaml.safe_dump(r.json())
-    yaml_dict = yaml.safe_load(yaml_string)
+    device = yaml.safe_load(yaml_string)
     print()
-    print_device(yaml_dict)
+    print_device(device, args.verbose)
 
 
 def list_devices(args):
@@ -293,7 +293,34 @@ def list_devices(args):
 
 
 def device(args):
-    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    headers = {"Accept": "application/json"}
+
+    if args.by_eui:
+        request_url = f"{base_url}/devices/by-eui/{args.device}"
+    else:
+        request_url = f"{base_url}/devices/by-name/{args.device}"
+
+    r = session.get(request_url, headers=headers)
+
+    if not r.ok:
+        try:
+            details = r.json().get("detail")
+            print(
+                f"Request failed with status code {r.status_code}: {details}",
+                file=sys.stderr,
+            )
+        except Exception as e:
+            print(e, file=sys.stderr)
+            print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+
+    yaml_string = yaml.safe_dump(r.json())
+    device = yaml.safe_load(yaml_string)
+    print_device(device, args.verbose)
+    print()
+
+    yaml_string = yaml.safe_dump(r.json())
+    pprint(yaml_string)
+    """
     if args.rename:
         if args.by_eui:
             request_url = f"{base_url}/devices/by-eui/{args.device}"
@@ -345,29 +372,7 @@ def device(args):
                 print(
                     f"Request failed with status code {r.status_code}.", file=sys.stderr
                 )
-    else:
-        if args.by_eui:
-            request_url = f"{base_url}/devices/by-eui/{args.device}"
-        else:
-            request_url = f"{base_url}/devices/by-name/{args.device}"
-
-        r = session.get(request_url, headers=headers)
-
-        if not r.ok:
-            try:
-                details = r.json().get("detail")
-                print(
-                    f"Request failed with status code {r.status_code}: {details}",
-                    file=sys.stderr,
-                )
-            except Exception as e:
-                print(e, file=sys.stderr)
-                print(
-                    f"Request failed with status code {r.status_code}.", file=sys.stderr
-                )
-
-    yaml_string = yaml.safe_dump(r.json())
-    pprint(yaml_string)
+                """
 
 
 def apply(args):
@@ -486,6 +491,9 @@ accept_subparser.add_argument(
 accept_subparser.add_argument(
     "-d", "--by-eui", help="Accept by the EUI of the device", action="store_true"
 )
+accept_subparser.add_argument(
+    "-v", "--verbose", help="Verbose mode", action="store_true"
+)
 accept_subparser.set_defaults(func=accept)
 
 # Disconnect
@@ -499,6 +507,9 @@ disconnect_subparser.add_argument(
 disconnect_subparser.add_argument(
     "-f", "--force", help="Force disconnect", action="store_true"
 )
+disconnect_subparser.add_argument(
+    "-v", "--verbose", help="Verbose mode", action="store_true"
+)
 disconnect_subparser.set_defaults(func=disconnect)
 
 # Ignore
@@ -511,6 +522,9 @@ ignore_subparser.add_argument(
 )
 ignore_subparser.add_argument(
     "device", type=str, help="Name (default) or the EUI (-d option) of the device"
+)
+ignore_subparser.add_argument(
+    "-v", "--verbose", help="Verbose mode", action="store_true"
 )
 ignore_subparser.set_defaults(func=ignore)
 
@@ -540,6 +554,9 @@ device_subparser = subparsers.add_parser(
 )
 device_subparser.add_argument(
     "-d", "--by-eui", help="Accept by the EUI of the device", action="store_true"
+)
+device_subparser.add_argument(
+    "-v", "--verbose", help="Verbose mode", action="store_true"
 )
 device_subparser.add_argument(
     "device", type=str, help="Name (default) or the EUI (-d option) of the device"
