@@ -175,6 +175,7 @@ def accept(args):
     print(f"Device {args.device} accepted successfully!")
     yaml_string = yaml.safe_dump(r.json())
     yaml_dict = yaml.safe_load(yaml_string)
+    print()
     print_device(yaml_dict)
 
 
@@ -206,6 +207,7 @@ def disconnect(args):
     print(f"Device {args.device} disconnected")
     yaml_string = yaml.safe_dump(r.json())
     yaml_dict = yaml.safe_load(yaml_string)
+    print()
     print_device(yaml_dict)
 
 
@@ -245,6 +247,7 @@ def ignore(args):
         print(f"Device {args.device} ignored")
     yaml_string = yaml.safe_dump(r.json())
     yaml_dict = yaml.safe_load(yaml_string)
+    print()
     print_device(yaml_dict)
 
 
@@ -252,15 +255,15 @@ def list_devices(args):
     headers = {"Accept": "application/json"}
 
     request_url = f"{base_url}/devices"
-    params = ""
+    params = {"status": []}
     if args.pending:
-        params = "pending=true"
-    elif args.connected:
-        params = "accepted=true"
+        params["status"].append("pending")
+    elif args.active:
+        params["status"].append("active")
     elif args.ignored:
-        params = "ignored=true"
-    elif args.blocked:
-        params = "blocked=true"
+        params["status"].append("ignored")
+    elif args.disconnected:
+        params["status"].append("disconnected")
 
     r = session.get(request_url, headers=headers, params=params)
 
@@ -521,13 +524,13 @@ list_subparser.add_argument(
     "-p", "--pending", help="List pending devices", action="store_true"
 )
 list_subparser.add_argument(
-    "-c", "--connected", help="List connected devices", action="store_true"
+    "-a", "--active", help="List active devices", action="store_true"
 )
 list_subparser.add_argument(
     "-i", "--ignored", help="List ignored devices", action="store_true"
 )
 list_subparser.add_argument(
-    "-b", "--blocked", help="List blocked devices", action="store_true"
+    "-d", "--disconnected", help="List disconnected devices", action="store_true"
 )
 list_subparser.set_defaults(func=list_devices)
 
