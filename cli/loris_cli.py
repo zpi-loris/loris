@@ -561,7 +561,7 @@ def invoke_device(args):
 
     payload = ""
     if args.arg:
-        payload = {"arg": args.arg[0]}
+        payload = {"arg": args.arg}
 
     try:
         r = session.post(request_url, headers=headers, json=payload)
