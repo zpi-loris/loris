@@ -8,8 +8,7 @@
 #include "loris/codec.h"
 #include "loris/lorawan.h"
 #include "loris/models/call.h"
-#include "loris/models/capabilities.h"
-#include "loris/models/downlink.h"
+#include "loris/models/capabilities.h" #include "loris/models/downlink.h"
 #include "loris/models/report.h"
 #include "loris/models/sensor.h"
 #include "loris/models/uplink.h"
@@ -17,6 +16,7 @@
 #include "loris/result.h"
 #include "zephyr/device.h"
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
@@ -48,6 +48,8 @@ struct k_msgq lora_q;
 struct lorawan_downlink_cb dl_cb;
 
 bool device_connected = false;
+// Is 1 when disconnected, 0 when connected
+K_SEM_DEFINE(disconnected_sem, 1, 1);
 
 static bool get_last_status(bool* out) {
   LOG_DBG("Getting last known device status");
@@ -59,6 +61,10 @@ static bool get_last_status(bool* out) {
   lr_nvs_result_t ret =
       lr_nvs_read(LR_NVS_ID_DEVICE_STATUS, out, sizeof(out), NULL);
 
+  if (*out == true) {
+    k_sem_take(&disconnected_sem, K_FOREVER);
+  }
+
   if (ret == LR_NVS_ERR_NO_VALUE) { // first time reading dev_status
     *out = false;
     return true;
@@ -69,6 +75,7 @@ static bool get_last_status(bool* out) {
     return false;
   }
 
+  LOG_DBG("Last device status: %d", *out);
   return true;
 }
 
@@ -136,70 +143,78 @@ extern void ul_thread(void* capabilities, void* unused1, void* unused2) {
   get_last_status(&device_connected);
   while (1) {
     if (device_connected) {
+      if (sensors_heap.size > 0) {
 
-      min_heap_pop(&sensors_heap, &st);
-      if (st.timestamp < k_uptime_get()) {
-        st.timestamp = k_uptime_get() + st.sensor->wake_interval_sec * 1000;
-      } else {
-        st.timestamp += (st.sensor->wake_interval_sec * 1000);
-      }
-      min_heap_push(&sensors_heap, &st);
+        min_heap_pop(&sensors_heap, &st);
+        if (st.timestamp < k_uptime_get()) {
+          st.timestamp = k_uptime_get() + st.sensor->wake_interval_sec * 1000;
+        } else {
+          st.timestamp += (st.sensor->wake_interval_sec * 1000);
+        }
+        min_heap_push(&sensors_heap, &st);
 
-      report_t report;
-      if (st.sensor->read_func(&report, st.sensor) == OK) {
-        switch (report.which_value) {
-        case REPORT_VALUE_INT:
-          LOG_INF(
-              "Report from sensor %d, reads: %d",
-              report.sensor_id,
-              report.value.int_val
+        report_t report;
+        if (st.sensor->read_func(&report, st.sensor) == OK) {
+          switch (report.which_value) {
+          case REPORT_VALUE_INT:
+            LOG_INF(
+                "Report from sensor %d, reads: %d",
+                report.sensor_id,
+                report.value.int_val
+            );
+            break;
+          case REPORT_VALUE_BOOL:
+            LOG_INF(
+                "Report from sensor %d, reads: %d",
+                report.sensor_id,
+                report.value.bool_val
+            );
+            break;
+          case REPORT_VALUE_FLOAT:
+            LOG_INF(
+                "Report from sensor %d, reads: %f",
+                report.sensor_id,
+                (double)report.value.float_val
+            );
+            break;
+          case REPORT_VALUE_STRING:
+            LOG_INF(
+                "Report from sensor %d, reads: %s",
+                report.sensor_id,
+                report.value.str_val.ptr
+            );
+            break;
+          default:
+            LOG_INF("Report from sensor %d, unspecified value", st.sensor->id);
+            break;
+          }
+
+          uplink_t report_ul = { .payload.report = report,
+                                 .payload_type = UPLINK_PAYLOAD_TYPE_REPORT };
+          k_msgq_put(&ul_q, &report_ul, K_NO_WAIT);
+        } else {
+          LOG_WRN(
+              "Something went wrong in reporting from sensor ID: %d, name: %s",
+              sensor->id,
+              sensor->name.ptr
           );
-          break;
-        case REPORT_VALUE_BOOL:
-          LOG_INF(
-              "Report from sensor %d, reads: %d",
-              report.sensor_id,
-              report.value.bool_val
-          );
-          break;
-        case REPORT_VALUE_FLOAT:
-          LOG_INF(
-              "Report from sensor %d, reads: %f",
-              report.sensor_id,
-              (double)report.value.float_val
-          );
-          break;
-        case REPORT_VALUE_STRING:
-          LOG_INF(
-              "Report from sensor %d, reads: %s",
-              report.sensor_id,
-              report.value.str_val.ptr
-          );
-          break;
-        default:
-          LOG_INF("Report from sensor %d, unspecified value", st.sensor->id);
-          break;
         }
 
-        uplink_t report_ul = { .payload.report = report,
-                               .payload_type = UPLINK_PAYLOAD_TYPE_REPORT };
-        k_msgq_put(&ul_q, &report_ul, K_NO_WAIT);
+        int64_t sleep_time =
+            ((sensor_time_t*)min_heap_peek(&sensors_heap))->timestamp -
+            k_uptime_get();
+        if (sleep_time < 1) {
+          sleep_time = 1;
+        }
+
+        k_msleep(sleep_time);
       } else {
-        LOG_WRN(
-            "Something went wrong in reporting from sensor ID: %d, name: %s",
-            sensor->id,
-            sensor->name.ptr
-        );
-      }
+        // If no sensors wait for the disconnection
+        k_sem_take(&disconnected_sem, K_FOREVER);
 
-      int64_t sleep_time =
-          ((sensor_time_t*)min_heap_peek(&sensors_heap))->timestamp -
-          k_uptime_get();
-      if (sleep_time < 1) {
-        sleep_time = 1;
+        // Device is disconnected
+        k_sem_give(&disconnected_sem);
       }
-
-      k_msleep(sleep_time);
     }
 
     else {
@@ -229,7 +244,6 @@ extern void dl_thread(void* capabilities, void* unused1, void* unused2) {
   LOG_DBG("Downlink thread started successfully!");
   while (1) {
     k_msgq_get(&dl_q, &dl_msg, K_FOREVER);
-    get_last_status(&device_connected);
 
     if (!device_connected) {
       if (dl_msg.payload_type != DOWNLINK_PAYLOAD_TYPE_PING) {
@@ -241,12 +255,14 @@ extern void dl_thread(void* capabilities, void* unused1, void* unused2) {
       LOG_DBG("Device connected!");
       device_connected = true;
       save_last_status(true);
+      k_sem_take(&disconnected_sem, K_FOREVER);
     } else {
       if (dl_msg.payload_type == DOWNLINK_PAYLOAD_TYPE_PING) {
         if (dl_msg.payload.ping.type == DOWN_PING_TYPE_DISCONNECT) {
           LOG_DBG("Disconnecting device...");
           device_connected = false;
           save_last_status(false);
+          k_sem_give(&disconnected_sem);
         }
       } else {
         function_t* func;
@@ -421,6 +437,6 @@ void lr_start(capabilities_t* capabilities) {
 #else
     /* Sleep forever so the main thread never ends */
     k_sleep(K_FOREVER);
+#endif
   }
 }
-#endif
