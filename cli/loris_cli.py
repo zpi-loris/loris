@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+from datetime import datetime
 import socket
 from pprint import pprint
 from requests.adapters import HTTPAdapter
@@ -47,14 +48,7 @@ class LorisAdapter(HTTPAdapter):
 session = requests.Session()
 session.mount("http://loris/", LorisAdapter())
 
-
-# CLI
-parser = argparse.ArgumentParser(
-    prog="loris",
-    description="Use this tool to communicate with the running loris client.",
-)
-
-base_url = "http://loris/api"
+# Utils
 
 
 def convert_yaml(yaml_object):
@@ -72,6 +66,47 @@ def convert_yaml(yaml_object):
         yaml.safe_dump(yaml_object, f, sort_keys=False)
 
 
+def print_device(device: dict, verbose=False):
+    device_name = device.pop("friendlyName")
+    max_name_len = max(1, 38)
+    trimmed_name = device_name[:max_name_len]
+    print(f" {trimmed_name} ".center(40, "#"))
+    print()
+
+    for key, value in device.items():
+        if not verbose and key in ("deviceId", "lastSeen"):
+            continue
+        if len(value) == 0:
+            continue
+        if key == "lastSeen":
+            value = datetime.fromisoformat("2026-11-24T22:57:47.266635Z")
+
+        if key == "functions":
+            print("Functions:")
+
+            for i, fnc in enumerate(value, 1):
+                print(f"    {i}. Name: {fnc.get('name')}")
+                print(f"       Description: {fnc.get('description')}")
+                print(f"       ArgType: {fnc.get('argType')}")
+                if verbose:
+                    print(f"       FunctionId: {fnc.get('functionId')}")
+                    print(f"       DeviceFunctionId: {fnc.get('deviceFunctionId')}")
+        elif key == "sensors":
+            print("Sensors:")
+
+            for i, sensor in enumerate(value, 1):
+                print(f"    {i}. Name: {sensor.get('name')}")
+                print(f"       Description: {sensor.get('description')}")
+                print(f"       Semantics: {sensor.get('semantics')}")
+                print(f"       Unit: {sensor.get('unit')}")
+                if verbose:
+                    print(f"       SensorId: {fnc.get('functionId')}")
+                    print(f"       DeviceSensorId: {fnc.get('deviceFunctionId')}")
+                    print(f"       ValueType: {fnc.get('valueType')}")
+        else:
+            print(f"{key}: {value}")
+
+
 def print_invalid_rule(invalid_rule):
     print(f"Invalid automation: {invalid_rule.get('name')}", file=sys.stderr)
     print(f"Automation ID: {invalid_rule.get('id')}", file=sys.stderr)
@@ -83,7 +118,7 @@ def print_invalid_rule(invalid_rule):
         value = err.get("value")
         details = err.get("details")
 
-        print(f"     {i}. Field:  {pointer}", file=sys.stderr)
+        print(f"    {i}. Field:  {pointer}", file=sys.stderr)
         print(f"        Value:  '{value}'", file=sys.stderr)
         print(f"        Detail: {details}", file=sys.stderr)
 
@@ -104,6 +139,15 @@ def print_syntax_error(error):
             f"Syntax error in automation number {automation_idx}, in command {command}, block {command_idx}",
             file=sys.stderr,
         )
+
+
+# CLI
+parser = argparse.ArgumentParser(
+    prog="loris",
+    description="Use this tool to communicate with the running loris client.",
+)
+
+base_url = "http://loris/api"
 
 
 def accept(args):
@@ -128,6 +172,9 @@ def accept(args):
 
         sys.exit(1)
 
+    yaml_string = yaml.safe_dump(r.json())
+    yaml_dict = yaml.safe_load(yaml_string)
+    print(yaml_dict)
     print(f"Device {args.device} accepted successfully!")
 
 
@@ -224,9 +271,16 @@ def list_devices(args):
 
         sys.exit(1)
 
-    print(8 * "=", "  Devices  ", 8 * "=")
+    print()
+    print(40 * "=")
+    print("Devices".rjust(23))
+    print(40 * "=", "\n")
+
     yaml_string = yaml.safe_dump(r.json())
-    pprint(yaml_string)
+    yaml_dict = yaml.safe_load(yaml_string)
+    for device in yaml_dict:
+        print_device(device, args.verbose)
+        print()
 
 
 def device(args):
@@ -455,6 +509,9 @@ ignore_subparser.set_defaults(func=ignore)
 list_subparser = subparsers.add_parser("list", help="List devices")
 list_subparser.set_defaults(func=list_devices)
 list_subparser.add_argument(
+    "-v", "--verbose", help="Verbose output", action="store_true"
+)
+list_subparser.add_argument(
     "-p", "--pending", help="List pending devices", action="store_true"
 )
 list_subparser.add_argument(
@@ -475,7 +532,7 @@ device_subparser = subparsers.add_parser(
 device_subparser.add_argument(
     "-d", "--by-eui", help="Accept by the EUI of the device", action="store_true"
 )
-disconnect_subparser.add_argument(
+device_subparser.add_argument(
     "device", type=str, help="Name (default) or the EUI (-d option) of the device"
 )
 device_subparser.set_defaults(func=device)
