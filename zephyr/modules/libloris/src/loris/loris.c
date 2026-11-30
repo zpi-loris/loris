@@ -8,13 +8,13 @@
 #include "loris/codec.h"
 #include "loris/lorawan.h"
 #include "loris/models/call.h"
-#include "loris/models/capabilities.h" #include "loris/models/downlink.h"
+#include "loris/models/capabilities.h"
+#include "loris/models/downlink.h"
 #include "loris/models/report.h"
 #include "loris/models/sensor.h"
 #include "loris/models/uplink.h"
 #include "loris/nvs.h"
 #include "loris/result.h"
-#include "zephyr/device.h"
 
 #include <stdbool.h>
 #include <stdint.h>
