@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Loris.Json;
 using Loris.Models;
 using Loris.OpenApi;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.OpenApi;
 
@@ -24,6 +25,47 @@ public static class OpenApiServiceCollectionExtension
                         document.Info.Description =
                             "Loris API for device management and automation";
                         document.Info.Version = "1.0.0";
+
+                        // Scheme includes as per Microsoft docs
+                        // https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/customize-openapi?view=aspnetcore-10.0#use-document-transformers
+                        var securitySchemes = new Dictionary<string, IOpenApiSecurityScheme>
+                        {
+                            ["Bearer"] = new OpenApiSecurityScheme
+                            {
+                                Type = SecuritySchemeType.Http,
+                                Scheme = "bearer",
+                                In = ParameterLocation.Header,
+                                BearerFormat = "Json Web Token",
+                            },
+                        };
+                        document.Components ??= new OpenApiComponents();
+                        document.Components.SecuritySchemes = securitySchemes;
+                        return Task.CompletedTask;
+                    }
+                );
+                options.AddOperationTransformer(
+                    (operation, context, _) =>
+                    {
+                        var isAnonymous = context
+                            .Description.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>()
+                            .Any();
+
+                        if (!isAnonymous)
+                        {
+                            operation.Security ??= [];
+                            operation.Security.Add(
+                                new OpenApiSecurityRequirement
+                                {
+                                    [
+                                        new OpenApiSecuritySchemeReference(
+                                            "Bearer",
+                                            context.Document
+                                        )
+                                    ] = [],
+                                }
+                            );
+                        }
+
                         return Task.CompletedTask;
                     }
                 );
