@@ -18,6 +18,10 @@ public static class ControllerExtensions
                 ErrorType.Conflict => (StatusCodes.Status409Conflict, "Conflict"),
                 ErrorType.Forbidden => (StatusCodes.Status403Forbidden, "Forbidden"),
                 ErrorType.Upstream => (StatusCodes.Status502BadGateway, "Upstream service failed"),
+                ErrorType.Authentication => (
+                    StatusCodes.Status401Unauthorized,
+                    "Authorization failed"
+                ),
                 ErrorType.Timeout => (
                     StatusCodes.Status504GatewayTimeout,
                     "Upstream service timeout"
@@ -37,6 +41,29 @@ public static class ControllerExtensions
             return new ObjectResult(resultProblem)
             {
                 StatusCode = status,
+                ContentTypes = { "application/problem+json" },
+            };
+        }
+
+        public ObjectResult ValidationProblem(IEnumerable<Error> validationErrors)
+        {
+            var problem = controller.ProblemDetailsFactory.CreateProblemDetails(
+                controller.HttpContext,
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Validation failed",
+                detail: "One or more validation errors occurred"
+            );
+
+            problem.Extensions.Add(
+                "errors",
+                validationErrors
+                    .GroupBy(e => e.Code)
+                    .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray())
+            );
+
+            return new ObjectResult(problem)
+            {
+                StatusCode = StatusCodes.Status400BadRequest,
                 ContentTypes = { "application/problem+json" },
             };
         }

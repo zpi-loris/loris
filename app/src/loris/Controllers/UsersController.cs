@@ -61,7 +61,18 @@ public class UsersController(IUserService service) : ControllerBase
     public async Task<ActionResult<UserResponse>> CreateUser(
         [FromBody] CreateUserRequest request,
         CancellationToken ct
-    ) => this.ToActionResult(await _service.CreateUserAsync(request, ct));
+    )
+    {
+        var (validationErrors, result) = await _service.CreateUserAsync(request, ct);
+        if (validationErrors.Count > 0)
+        {
+            return this.ValidationProblem(validationErrors);
+        }
+        else
+        {
+            return this.ToActionResult(result);
+        }
+    }
 
     /// <summary>
     /// Update user by ID
@@ -79,7 +90,18 @@ public class UsersController(IUserService service) : ControllerBase
         Guid userId,
         [FromBody] UpdateUserRequest request,
         CancellationToken ct
-    ) => this.ToActionResult(await _service.UpdateUserAsync(userId, request, ct));
+    )
+    {
+        var (validationErrors, result) = await _service.UpdateUserAsync(userId, request, ct);
+        if (validationErrors.Count > 0)
+        {
+            return this.ValidationProblem(validationErrors);
+        }
+        else
+        {
+            return this.ToActionResult(result);
+        }
+    }
 
     /// <summary>
     /// Delete user by ID

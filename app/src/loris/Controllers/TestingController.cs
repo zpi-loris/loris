@@ -11,7 +11,7 @@ public class TestingController(ILogger<TestingController> logger) : ControllerBa
     private readonly ILogger<TestingController> _logger = logger;
 
     [HttpGet]
-    public void Test()
+    public string Test()
     {
         _logger.LogInformation(
             "LocalIpAddress: {ip}",
@@ -26,5 +26,9 @@ public class TestingController(ILogger<TestingController> logger) : ControllerBa
             .Features.Get<IConnectionItemsFeature>()
             ?.Items.TryGetValue("UnixSocketPath", out socketPath);
         _logger.LogInformation("Items socket: {socket}", socketPath ?? "null");
+
+        return HttpContext.User.Identity?.IsAuthenticated ?? false
+            ? "IsAuthenticated"
+            : "NotAuthenticated";
     }
 }
