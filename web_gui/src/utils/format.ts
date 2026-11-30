@@ -22,6 +22,12 @@ export function formatDevEui(devEui: string): string {
     return devEui.toUpperCase().match(/.{1,2}/g)?.join(':') ?? devEui;
 }
 
+export function formatChartTick(ms: number, rangeMs: number): string {
+    const d = new Date(ms);
+    const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return rangeMs > 24 * 3600_000 ? `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${time}` : time;
+}
+
 export function toNumber(value: unknown): number | null {
     if (typeof value === 'number') return Number.isFinite(value) ? value : null;
     if (typeof value === 'string' && value.trim() !== '') {

@@ -11,11 +11,26 @@ export interface RawPoint {
     value: number | boolean | string;
 }
 
-interface SensorSeries {
+export interface SensorSeries {
     from: number;
     to: number;
     points: RawPoint[]
     latest: RawPoint | null;
+}
+
+export type SensorKind = 'numeric' | 'boolean' | 'text';
+
+export function getSensorKind(valueType: SensorValueType): SensorKind {
+    switch (valueType) {
+        case 'int':
+        case 'float':
+            return 'numeric';
+        case 'bool':
+            return 'boolean';
+        case 'text':
+        default:
+            return 'text';
+    }
 }
 
 export function parseReadingValue(value: unknown, valueType: SensorValueType): RawPoint['value'] | null {

@@ -10,11 +10,12 @@ import { EmptyState, QueryContent } from '../../components/QueryState';
 import { PageHeader } from '../../components/PageHeader';
 import { ActiveDeviceCard } from './ActiveDeviceCard.tsx';
 import { useTimeRange } from '../sensors/timeRange.ts';
+import { TimeRangeControl } from '../../components/TimeRangeControl.tsx';
 
 export function ActiveDevicesPage() {
     const queryClient = useQueryClient();
     const query = useDevices(['active']);
-    const [range] = useTimeRange('loris.range.active-devices');
+    const [range, setRange] = useTimeRange('loris.range.active-devices');
 
     const refreshAll = useCallback(
         () =>
@@ -32,9 +33,12 @@ export function ActiveDevicesPage() {
                 title="Active Devices"
                 description="Monitor sensor graphs and invoke actuator functions in real-time."
                 actions={
-                    <Button variant="default" leftSection={<IconRefresh size={18} />} loading={refreshing} onClick={refresh}>
-                        Refresh All
-                    </Button>
+                    <>
+                        <TimeRangeControl value={range} onChange={setRange} />
+                        <Button variant="default" leftSection={<IconRefresh size={18} />} loading={refreshing} onClick={refresh}>
+                            Refresh All
+                        </Button>
+                    </>
                 }
             />
 
