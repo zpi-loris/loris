@@ -16,5 +16,5 @@ public partial class User : IdentityUser<Guid>
         UserName = userName;
     }
 
-    public Role Role { get; set; }
+    public Role ApplicationRole { get; set; }
 }

@@ -52,7 +52,7 @@ builder.Services.AddChannels();
 // Pre startup tasks.
 // ORDER IS IMPORTANT
 //
-builder.Services.AddHostedService<PreStartupAdminSeederJob>();
+builder.Services.AddHostedService<PreStartupIdentitySeederJob>();
 builder.Services.AddHostedService<PreStartupAutomationJob>();
 builder.Services.AddHostedService<PreStartupStateCacheJob>();
 
