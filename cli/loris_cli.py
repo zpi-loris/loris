@@ -65,7 +65,7 @@ def convert_yaml(yaml_object):
         yaml.safe_dump(yaml_object, f, sort_keys=False)
 
 
-def print_device(device: dict, verbose=False):
+def print_device(device: dict, long=False):
     device_name = device.pop("friendlyName")
     max_name_len = max(1, 38)
     trimmed_name = device_name[:max_name_len]
@@ -73,7 +73,7 @@ def print_device(device: dict, verbose=False):
     print()
 
     for key, value in device.items():
-        if not verbose and key in ("deviceId", "lastSeen"):
+        if not long and key in ("deviceId", "lastSeen"):
             continue
         if len(value) == 0:
             continue
@@ -87,7 +87,7 @@ def print_device(device: dict, verbose=False):
                 print(f"    {i}. Name: {fnc.get('name')}")
                 print(f"       Description: {fnc.get('description')}")
                 print(f"       ArgType: {fnc.get('argType')}")
-                if verbose:
+                if long:
                     print(f"       FunctionId: {fnc.get('functionId')}")
                     print(f"       DeviceFunctionId: {fnc.get('deviceFunctionId')}")
         elif key == "sensors":
@@ -98,7 +98,7 @@ def print_device(device: dict, verbose=False):
                 print(f"       Description: {sensor.get('description')}")
                 print(f"       Semantics: {sensor.get('semantics')}")
                 print(f"       Unit: {sensor.get('unit')}")
-                if verbose:
+                if long:
                     print(f"       SensorId: {sensor.get('functionId')}")
                     print(f"       DeviceSensorId: {sensor.get('deviceSensorId')}")
                     print(f"       ValueType: {sensor.get('valueType')}")
@@ -118,8 +118,8 @@ def print_invalid_rule(invalid_rule):
         details = err.get("details")
 
         print(f"    {i}. Field:  {pointer}", file=sys.stderr)
-        print(f"        Value:  '{value}'", file=sys.stderr)
-        print(f"        Detail: {details}", file=sys.stderr)
+        print(f"       Value:  '{value}'", file=sys.stderr)
+        print(f"       Detail: {details}", file=sys.stderr)
 
 
 def print_syntax_error(error):
@@ -173,7 +173,7 @@ def accept(args):
                 )
             sys.exit(1)
     except requests.RequestException as e:
-        print(f"Request failed with exception: {e}")
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     print(f"Device {args.device} accepted successfully!")
@@ -192,7 +192,7 @@ def accept(args):
         sys.exit(1)
 
     print()
-    print_device(device, args.verbose)
+    print_device(device, args.long)
 
 
 def disconnect(args):
@@ -223,7 +223,7 @@ def disconnect(args):
                 )
             sys.exit(1)
     except requests.RequestException as e:
-        print(f"Request failed with exception: {e}")
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     print(f"Device {args.device} disconnected.")
@@ -241,7 +241,7 @@ def disconnect(args):
         print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
         sys.exit(1)
     print()
-    print_device(device, args.verbose)
+    print_device(device, args.long)
 
 
 def ignore(args):
@@ -277,7 +277,7 @@ def ignore(args):
                 )
             sys.exit(1)
     except requests.RequestException as e:
-        print(f"Request failed with exception: {e}")
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     if args.revert:
@@ -299,7 +299,7 @@ def ignore(args):
         sys.exit(1)
 
     print()
-    print_device(device, args.verbose)
+    print_device(device, args.long)
 
 
 def list_devices(args):
@@ -317,7 +317,7 @@ def list_devices(args):
         params["status"].append("disconnected")
 
     try:
-        r = session.get(request_url, headers=headers)
+        r = session.get(request_url, headers=headers, params=params)
         if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
             try:
@@ -333,7 +333,7 @@ def list_devices(args):
                 )
             sys.exit(1)
     except requests.RequestException as e:
-        print(f"Request failed with exception: {e}")
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     print()
@@ -355,7 +355,7 @@ def list_devices(args):
         sys.exit(1)
 
     for device in yaml_dict:
-        print_device(device, args.verbose)
+        print_device(device, args.long)
         print()
 
 
@@ -384,7 +384,7 @@ def device(args):
                 )
             sys.exit(1)
     except requests.RequestException as e:
-        print(f"Request failed with exception: {e}")
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     try:
@@ -400,7 +400,7 @@ def device(args):
         print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
         sys.exit(1)
 
-    print_device(device, args.verbose)
+    print_device(device, args.long)
     print()
 
 
@@ -432,7 +432,7 @@ def rename_device(args):
                 )
             sys.exit(1)
     except requests.RequestException as e:
-        print(f"Request failed with exception: {e}")
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     try:
@@ -448,7 +448,7 @@ def rename_device(args):
         print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
         sys.exit(1)
 
-    print_device(device, args.verbose)
+    print_device(device, args.long)
     print()
 
 
@@ -483,7 +483,7 @@ def replace_device(args):
                 )
             sys.exit(1)
     except requests.RequestException as e:
-        print(f"Request failed with exception: {e}")
+        print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     try:
@@ -499,7 +499,7 @@ def replace_device(args):
         print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
         sys.exit(1)
 
-    print_device(device, args.verbose)
+    print_device(device, args.long)
     print()
 
 
@@ -548,7 +548,7 @@ def apply(args):
                 )
             sys.exit(1)
     except requests.RequestException as e:
-        print(f"Post fequest failed with exception: {e}")
+        print(f"Post fequest failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     print("Automation applied successfully!")
@@ -599,7 +599,7 @@ def validate(args):
                 )
             sys.exit(1)
     except requests.RequestException as e:
-        print(f"Post fequest failed with exception: {e}")
+        print(f"Post fequest failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
     print("Validation was successful!")
@@ -611,8 +611,15 @@ def users(args):
 
 subparsers = parser.add_subparsers(help="Subcommand help")
 
-# Accept
-accept_subparser = subparsers.add_parser("accept", help="Accept the device")
+
+# Devices
+device_subparser = subparsers.add_parser("device", help="Show and manage devices")
+device_subparser.set_defaults(func=lambda _args: device_subparser.print_help())
+
+device_subparsers = device_subparser.add_subparsers(help="Device actions")
+
+# Accept: `loris device accept [-v] [-d] <device>`
+accept_subparser = device_subparsers.add_parser("accept", help="Accept the device")
 accept_subparser.add_argument(
     "device",
     type=str,
@@ -622,12 +629,14 @@ accept_subparser.add_argument(
     "-d", "--by-eui", help="Select the device by EUI", action="store_true"
 )
 accept_subparser.add_argument(
-    "-v", "--verbose", help="Verbose mode", action="store_true"
+    "-l", "--long", help="Use a long listing format", action="store_true"
 )
 accept_subparser.set_defaults(func=accept)
 
-# Disconnect
-disconnect_subparser = subparsers.add_parser("disconnect", help="Disconnect the device")
+# Disconnect: `loris device disconnect [-v] [-d] [-f] <device>`
+disconnect_subparser = device_subparsers.add_parser(
+    "disconnect", help="Disconnect the device"
+)
 disconnect_subparser.add_argument(
     "device",
     type=str,
@@ -640,12 +649,12 @@ disconnect_subparser.add_argument(
     "-f", "--force", help="Force disconnect", action="store_true"
 )
 disconnect_subparser.add_argument(
-    "-v", "--verbose", help="Verbose mode", action="store_true"
+    "-l", "--long", help="Use a long listing format", action="store_true"
 )
 disconnect_subparser.set_defaults(func=disconnect)
 
-# Ignore
-ignore_subparser = subparsers.add_parser("ignore", help="Ignore the device")
+# Ignore: `loris device ignore [-v] [-d] [-r] <device>`
+ignore_subparser = device_subparsers.add_parser("ignore", help="Ignore the device")
 ignore_subparser.add_argument(
     "-d", "--by-eui", help="Select the device by EUI", action="store_true"
 )
@@ -658,16 +667,13 @@ ignore_subparser.add_argument(
     help="Friendly name (default) or the EUI (-d option) of the device",
 )
 ignore_subparser.add_argument(
-    "-v", "--verbose", help="Verbose mode", action="store_true"
+    "-l", "--long", help="Use a long listing format", action="store_true"
 )
 ignore_subparser.set_defaults(func=ignore)
 
-# List devices
-list_subparser = subparsers.add_parser("list", help="List devices")
-list_subparser.set_defaults(func=list_devices)
-list_subparser.add_argument(
-    "-v", "--verbose", help="Verbose output", action="store_true"
-)
+# List: `loris device list [-v] [-p] [-a] [-i] [-d]`
+list_subparser = device_subparsers.add_parser("list", help="List devices")
+list_subparser.add_argument("-l", "--long", help="Verbose output", action="store_true")
 list_subparser.add_argument(
     "-p", "--pending", help="List pending devices", action="store_true"
 )
@@ -682,17 +688,12 @@ list_subparser.add_argument(
 )
 list_subparser.set_defaults(func=list_devices)
 
-device_subparser = subparsers.add_parser("device", help="Show or manage devices")
-device_subparser.add_argument(
-    "-v", "--verbose", help="Verbose mode", action="store_true"
-)
-device_subparser.set_defaults(func=None)
-
-device_subparsers = device_subparser.add_subparsers(help="Device actions")
-
-# Info: `loris device info [-d] <device>`
+# Info: `loris device info [-v] [-d] <device>`
 info_device_subparser = device_subparsers.add_parser(
     "info", help="Show information about the device"
+)
+info_device_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
 )
 info_device_subparser.add_argument(
     "-d", "--by-eui", action="store_true", help="Select the device by EUI"
@@ -702,9 +703,12 @@ info_device_subparser.add_argument(
 )
 info_device_subparser.set_defaults(func=device)
 
-# Rename: `loris device rename [-d] <device> <new_friendly_name>`
+# Rename: `loris device rename [-v] [-d] <device> <new_friendly_name>`
 rename_device_subparser = device_subparsers.add_parser(
     "rename", help="Rename the device (changes the friendlyName)"
+)
+rename_device_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
 )
 rename_device_subparser.add_argument(
     "-d", "--by-eui", action="store_true", help="Select the device by EUI"
@@ -717,9 +721,12 @@ rename_device_subparser.add_argument(
 )
 rename_device_subparser.set_defaults(func=rename_device)
 
-# Replace: `loris device replace [-d] [-x] <old_device> <new_device>`
+# Replace: `loris device replace [-v] [-d] [-x] <old_device> <new_device>`
 replace_device_subparser = device_subparsers.add_parser(
     "replace", help="Replace the device (requires the same capabilities)"
+)
+replace_device_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
 )
 replace_device_subparser.add_argument(
     "-d", "--by-eui", action="store_true", help="Select the device by EUI"
@@ -738,6 +745,7 @@ replace_device_subparser.add_argument(
 )
 replace_device_subparser.set_defaults(func=replace_device)
 
+# Automations
 
 # Validate: `loris validate <filepath>
 validate_subparser = subparsers.add_parser(
