@@ -25,7 +25,6 @@ public class UsersController(IUserService service) : ControllerBase
     /// </summary>
     /// <remarks>
     /// Fetches a list of all users in the system.
-    /// This requires admin role
     /// </remarks>
     [HttpGet]
     [ProducesSuccess]
@@ -39,7 +38,6 @@ public class UsersController(IUserService service) : ControllerBase
     /// </summary>
     /// <remarks>
     /// Fetches specific user identified by userId.
-    /// This requires admin role
     /// </remarks>
     [HttpGet("{userId}")]
     [ProducesSuccess]
@@ -51,8 +49,7 @@ public class UsersController(IUserService service) : ControllerBase
     /// Create new user
     /// </summary>
     /// <remarks>
-    /// Creates a new user with specified role
-    /// This requires admin role
+    /// Creates a new user with specified role.
     /// </remarks>
     [HttpPost]
     [ProducesUserCreated]
@@ -79,7 +76,6 @@ public class UsersController(IUserService service) : ControllerBase
     /// </summary>
     /// <remarks>
     /// Updates the details of a specific user identified by userId.
-    /// This requires admin role
     /// </remarks>
     [HttpPatch("{userId}")]
     [ProducesSuccess]
@@ -108,7 +104,6 @@ public class UsersController(IUserService service) : ControllerBase
     /// </summary>
     /// <remarks>
     /// Deletes a specific user identified by userId.
-    /// This requires admin role
     /// </remarks>
     [HttpDelete("{userId}")]
     [ProducesSuccessNoContent]

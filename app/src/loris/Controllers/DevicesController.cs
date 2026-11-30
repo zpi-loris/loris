@@ -86,6 +86,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesDeviceNameConflict]
     [ProducesDeviceNotFound]
     [ProducesBadRequest]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> RenameById(
         Guid id,
         [FromBody] RenameDeviceRequest request,
@@ -104,6 +105,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesDeviceNameConflict]
     [ProducesDeviceNotFound]
     [ProducesBadRequest]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> RenameByEui(
         DevEui devEui,
         [FromBody] RenameDeviceRequest request,
@@ -122,6 +124,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesDeviceNameConflict]
     [ProducesDeviceNotFound]
     [ProducesBadRequest]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> RenameByName(
         string name,
         [FromBody] RenameDeviceRequest request,
@@ -139,6 +142,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> AcceptById(Guid id, CancellationToken ct) =>
         this.ToActionResult(await _service.AcceptAsync(id, ct));
 
@@ -153,6 +157,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> AcceptByName(
         string name,
         CancellationToken ct
@@ -169,6 +174,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> AcceptByEui(
         DevEui devEui,
         CancellationToken ct
@@ -187,6 +193,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [Authorize(Policy = Policies.AdminOnly)]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> IgnoreById(
         Guid id,
         [DefaultValue(false)] [FromQuery] bool revert,
@@ -206,6 +213,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [Authorize(Policy = Policies.AdminOnly)]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> IgnoreByName(
         string name,
         [DefaultValue(false)] [FromQuery] bool revert,
@@ -225,6 +233,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [Authorize(Policy = Policies.AdminOnly)]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> IgnoreByEui(
         DevEui devEui,
         [DefaultValue(false)] [FromQuery] bool revert,
@@ -245,6 +254,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> DisconnectById(
         Guid id,
         [DefaultValue(false)] [FromQuery] bool force,
@@ -265,6 +275,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> DisconnectByName(
         string name,
         [DefaultValue(false)] [FromQuery] bool force,
@@ -285,6 +296,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesLoraWanGatewayErrors]
     [ProducesDeviceStateConflict]
     [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> DisconnectByEui(
         DevEui devEui,
         [DefaultValue(false)] [FromQuery] bool force,
@@ -307,6 +319,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesDeviceReplaceConflict]
     [ProducesDeviceNotFound]
     [ProducesBadRequest]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> ReplaceById(
         Guid id,
         [FromBody] DeviceReplaceRequest request,
@@ -329,6 +342,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesDeviceReplaceConflict]
     [ProducesDeviceNotFound]
     [ProducesBadRequest]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> ReplaceByName(
         string name,
         [FromBody] DeviceReplaceRequest request,
@@ -351,6 +365,7 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     [ProducesDeviceReplaceConflict]
     [ProducesDeviceNotFound]
     [ProducesBadRequest]
+    [ProducesUnauthorized]
     public async Task<ActionResult<DeviceResponse>> ReplaceByEui(
         DevEui devEui,
         [FromBody] DeviceReplaceRequest request,
