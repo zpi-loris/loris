@@ -3,6 +3,7 @@ using Loris.Extensions;
 using Loris.OpenApi;
 using loris.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Loris.Controllers;
 
@@ -22,18 +23,31 @@ public class SensorsController(ISensorService sensorService) : ControllerBase
     /// Retrieves sensor readings for a specific sensor identified by its unique ID.
     /// The readings can be filtered based on a specified time range
     /// using the 'from' and 'to' query parameters. The response will contain
-    /// a collection of sensor readings within the specified time frame.
+    /// a collection of sensor readings within the specified time frame
     /// </remarks>
-    /// <param name="from">The start datetime for filtering sensor readings.</param>
-    /// <param name="to">The end datetime for filtering sensor readings.</param>
+    /// <param name="from">The start datetime for filtering sensor readings. Defaults to Now() - 1 day when ommited</param>
+    /// <param name="to">The end datetime for filtering sensor readings. Defaults to Now() when ommited</param>
     [HttpGet("{id}/readings")]
     [ProducesSensorNotFound]
     public async Task<ActionResult<IEnumerable<SensorReadingResponse>>> GetReadings(
         Guid id,
-        [FromQuery] DateTime from,
-        [FromQuery] DateTime to,
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
         CancellationToken ct
-    ) => this.ToActionResult(await _sensorService.GetSensorReadings(id, from, to, ct));
+    )
+    {
+        if (!from.HasValue)
+        {
+            from = DateTime.UtcNow - TimeSpan.FromDays(1);
+        }
+        if (!to.HasValue)
+        {
+            to = DateTime.UtcNow;
+        }
+        return this.ToActionResult(
+            await _sensorService.GetSensorReadings(id, from.Value, to.Value, ct)
+        );
+    }
 
     /// <summary>
     /// Gets averaged sensor reading by ID
@@ -44,9 +58,9 @@ public class SensorsController(ISensorService sensorService) : ControllerBase
     /// The readings can be filtered based on a specified time range
     /// using the 'from' and 'to' query parameters.
     /// </remarks>
-    /// <param name="from">The start datetime for filtering sensor readings.</param>
-    /// <param name="to">The end datetime for filtering sensor readings.</param>
-    /// <param name="interval"> The time interval for grouping.</param>
+    /// <param name="from">The start datetime for filtering sensor readings. Defaults to Now() - 1 day when ommited</param>
+    /// <param name="to">The end datetime for filtering sensor readings. Defaults to Now() when ommited</param>
+    /// <param name="interval"> The time interval for grouping. Defaults to 5min when ommited</param>
     [HttpGet("{id}/readings-average")]
     [ProducesSensorNotFound]
     [ProducesSensorNotNumeric]
@@ -54,12 +68,33 @@ public class SensorsController(ISensorService sensorService) : ControllerBase
         ActionResult<IEnumerable<SensorReadingAverageResponse>>
     > GetNumericReadingsAverage(
         Guid id,
-        [FromQuery] DateTime from,
-        [FromQuery] DateTime to,
-        [FromQuery] TimeSpan interval,
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        [FromQuery] TimeSpan? interval,
         CancellationToken ct
-    ) =>
-        this.ToActionResult(
-            await _sensorService.GetSensorReadingsAverage(id, from, to, interval, ct)
+    )
+    {
+        if (!from.HasValue)
+        {
+            from = DateTime.UtcNow - TimeSpan.FromDays(1);
+        }
+        if (!to.HasValue)
+        {
+            to = DateTime.UtcNow;
+        }
+        if (!interval.HasValue)
+        {
+            interval = TimeSpan.FromMinutes(5);
+        }
+
+        return this.ToActionResult(
+            await _sensorService.GetSensorReadingsAverage(
+                id,
+                from.Value,
+                to.Value,
+                interval.Value,
+                ct
+            )
         );
+    }
 }

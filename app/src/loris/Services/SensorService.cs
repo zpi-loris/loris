@@ -19,6 +19,10 @@ public class SensorService(LorisDbContext ctx) : ISensorService
         CancellationToken ct = default
     )
     {
+        // treat all dates as UTC
+        from = from.ToUniversalTime();
+        to = to.ToUniversalTime();
+
         var sensor = await _ctx
             .Sensors.AsNoTracking()
             .Select(s => new { s.SensorId, s.ValueType })
@@ -71,6 +75,10 @@ public class SensorService(LorisDbContext ctx) : ISensorService
         CancellationToken ct
     )
     {
+        // treat all dates as UTC
+        from = from.ToUniversalTime();
+        to = to.ToUniversalTime();
+
         var sensor = await _ctx
             .Sensors.AsNoTracking()
             .Select(s => new { s.SensorId, s.ValueType })
@@ -83,7 +91,7 @@ public class SensorService(LorisDbContext ctx) : ISensorService
             );
         }
 
-        if (sensor.ValueType != SensorValueType.Float || sensor.ValueType != SensorValueType.Int)
+        if (sensor.ValueType != SensorValueType.Float && sensor.ValueType != SensorValueType.Int)
         {
             return Result<IEnumerable<SensorReadingAverageResponse>>.Failure(
                 SensorErrors.NotNumeric(sensorId, sensor.ValueType.ToString())
