@@ -1,7 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { acceptDevice, disconnectDevice, getDevices, ignoreDevice, renameDevice, } from '../../api/endpoints';
+import {
+    acceptDevice,
+    disconnectDevice,
+    getDevices,
+    ignoreDevice,
+    invokeFunction,
+    renameDevice,
+} from '../../api/endpoints';
 import { queryKeys } from '../../api/queryKeys';
-import type { DeviceResponse, DeviceStatus } from '../../api/types';
+import type { DeviceResponse, DeviceStatus, FunctionResponse } from '../../api/types';
 import { REFETCH_INTERVAL_MS } from '../../config';
 import { NameConflictError } from "../../utils/errors.ts";
 import { ApiError } from "../../api/client.ts";
@@ -67,5 +74,18 @@ export function useDisconnectDevice() {
         onSuccess: (_, device) => notifySuccess('Device disconnected', device.friendlyName),
         onError: (error) => notifyError('Could not disconnect device', error),
         onSettled: invalidate,
+    });
+}
+
+export function useInvokeFunction() {
+    return useMutation({
+        mutationFn: ({ fn, arg }: { fn: FunctionResponse; arg?: boolean | number | string }) =>
+            invokeFunction(fn.functionId, arg),
+        onSuccess: (_, { fn, arg }) =>
+            notifySuccess(
+                'Call scheduled',
+                `${fn.name}(${arg === undefined ? '' : String(arg)}) was scheduled on the device.`,
+            ),
+        onError: (error, { fn }) => notifyError(`Could not invoke ${fn.name}`, error),
     });
 }

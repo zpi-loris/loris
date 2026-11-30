@@ -5,6 +5,7 @@ import type { DeviceDetailsResponse } from '../../api/types';
 import { CapabilitiesToggle } from './DeviceCapabilities';
 import { useDisconnectDevice } from './hooks';
 import { DevEuiBadge, LastSeenBadge } from "./DeviceBadges.tsx";
+import { FunctionInvoker } from "./FunctionInvoker.tsx";
 
 export function ActiveDeviceCard({ device, defaultExpanded = false }: {
     device: DeviceDetailsResponse;
@@ -80,6 +81,9 @@ export function ActiveDeviceCard({ device, defaultExpanded = false }: {
                         {functions.length > 0 && (
                             <Stack gap="sm">
                                 <Text fw={700}>Functions:</Text>
+                                {functions.map((fn) => (
+                                    <FunctionInvoker key={fn.functionId} fn={fn} />
+                                ))}
                             </Stack>
                         )}
                     </Stack>
