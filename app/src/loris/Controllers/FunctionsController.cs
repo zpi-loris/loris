@@ -38,7 +38,7 @@ public class FunctionsController(IFunctionService functionService) : ControllerB
     [ProducesSuccessNoContent]
     public async Task<IActionResult> CallFunction(
         Guid id,
-        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CallFunctionRequest request,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CallFunctionRequest? request,
         CancellationToken ct
-    ) => this.ToActionResult(await _functionService.CallFunction(id, request.Arg, ct));
+    ) => this.ToActionResult(await _functionService.CallFunction(id, request, ct));
 }
