@@ -1,7 +1,9 @@
-using Loris.Dtos.Function;
-using Loris.Extensions;
+using Loris.Auth;
+using Loris.Contracts.Function;
+using Loris.Controllers.Extensions;
 using Loris.OpenApi;
 using Loris.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
@@ -10,6 +12,7 @@ namespace Loris.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
+[Authorize(Policy = Policies.AdminOnly)]
 [ProducesUnauthenticated]
 [ProducesSensorNotFound]
 public class FunctionsController(IFunctionService functionService) : ControllerBase
@@ -35,7 +38,7 @@ public class FunctionsController(IFunctionService functionService) : ControllerB
     [ProducesSuccessNoContent]
     public async Task<IActionResult> CallFunction(
         Guid id,
-        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CallFunctionRequest request,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CallFunctionRequest? request,
         CancellationToken ct
-    ) => this.ToActionResult(await _functionService.CallFunction(id, request.Arg, ct));
+    ) => this.ToActionResult(await _functionService.CallFunction(id, request, ct));
 }

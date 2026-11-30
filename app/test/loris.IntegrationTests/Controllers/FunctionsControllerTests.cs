@@ -1,13 +1,14 @@
+using Loris.Data;
+using Loris.Models;
+using Microsoft.AspNetCore.Mvc.Testing;
+
 namespace loris.IntegrationTests.Controllers;
 
-[Collection(TimescaleDbApplicationFactory.CollectionKey)]
-public class FunctionsControllerTests(TimescaleDbApplicationFactory timescaleDbApplicationFactory)
+[Collection(LorisApplicationFactory.CollectionKey)]
+public class FunctionsControllerTests(LorisApplicationFactory timescaleDbApplicationFactory)
 {
-    private readonly TimescaleDbApplicationFactory _appFactory = timescaleDbApplicationFactory;
+    private readonly LorisApplicationFactory _appFactory = timescaleDbApplicationFactory;
 
     [Fact]
-    public void Test1()
-    {
-        Assert.True(true);
-    }
+    public void Test1() { }
 }

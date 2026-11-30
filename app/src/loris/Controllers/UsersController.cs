@@ -1,9 +1,11 @@
 using System.ComponentModel;
-using Loris.Dtos.User;
-using Loris.Extensions;
+using Loris.Auth;
+using Loris.Contracts.User;
+using Loris.Controllers.Extensions;
 using Loris.Models;
 using Loris.OpenApi;
 using Loris.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Loris.Controllers;
@@ -13,6 +15,7 @@ namespace Loris.Controllers;
 [Produces("application/json")]
 [ProducesUnauthenticated]
 [ProducesUnauthorized]
+[Authorize(Policy = Policies.AdminOnly)]
 public class UsersController(IUserService service) : ControllerBase
 {
     private readonly IUserService _service = service;
@@ -22,12 +25,11 @@ public class UsersController(IUserService service) : ControllerBase
     /// </summary>
     /// <remarks>
     /// Fetches a list of all users in the system.
-    /// This requires admin role
     /// </remarks>
     [HttpGet]
     [ProducesSuccess]
     public async Task<ActionResult<IEnumerable<UserResponse>>> GetUsers(
-        [DefaultValue(null)] [FromQuery] List<UserRole> role,
+        [DefaultValue(null)] [FromQuery] List<Role> role,
         CancellationToken ct
     ) => this.ToActionResult(await _service.ListUsersAsync(role, ct));
 
@@ -36,7 +38,6 @@ public class UsersController(IUserService service) : ControllerBase
     /// </summary>
     /// <remarks>
     /// Fetches specific user identified by userId.
-    /// This requires admin role
     /// </remarks>
     [HttpGet("{userId}")]
     [ProducesSuccess]
@@ -48,8 +49,7 @@ public class UsersController(IUserService service) : ControllerBase
     /// Create new user
     /// </summary>
     /// <remarks>
-    /// Creates a new user with specified role
-    /// This requires admin role
+    /// Creates a new user with specified role.
     /// </remarks>
     [HttpPost]
     [ProducesUserCreated]
@@ -58,14 +58,24 @@ public class UsersController(IUserService service) : ControllerBase
     public async Task<ActionResult<UserResponse>> CreateUser(
         [FromBody] CreateUserRequest request,
         CancellationToken ct
-    ) => this.ToActionResult(await _service.CreateUserAsync(request, ct));
+    )
+    {
+        var (validationErrors, result) = await _service.CreateUserAsync(request, ct);
+        if (validationErrors.Count > 0)
+        {
+            return this.ValidationProblem(validationErrors);
+        }
+        else
+        {
+            return this.ToActionResult(result);
+        }
+    }
 
     /// <summary>
     /// Update user by ID
     /// </summary>
     /// <remarks>
     /// Updates the details of a specific user identified by userId.
-    /// This requires admin role
     /// </remarks>
     [HttpPatch("{userId}")]
     [ProducesSuccess]
@@ -76,14 +86,24 @@ public class UsersController(IUserService service) : ControllerBase
         Guid userId,
         [FromBody] UpdateUserRequest request,
         CancellationToken ct
-    ) => this.ToActionResult(await _service.UpdateUserAsync(userId, request, ct));
+    )
+    {
+        var (validationErrors, result) = await _service.UpdateUserAsync(userId, request, ct);
+        if (validationErrors.Count > 0)
+        {
+            return this.ValidationProblem(validationErrors);
+        }
+        else
+        {
+            return this.ToActionResult(result);
+        }
+    }
 
     /// <summary>
     /// Delete user by ID
     /// </summary>
     /// <remarks>
     /// Deletes a specific user identified by userId.
-    /// This requires admin role
     /// </remarks>
     [HttpDelete("{userId}")]
     [ProducesSuccessNoContent]

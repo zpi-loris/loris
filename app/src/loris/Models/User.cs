@@ -1,15 +1,20 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 
 namespace Loris.Models;
 
-[Comment("Web client users")]
-public partial class User
+public partial class User : IdentityUser<Guid>
 {
-    public Guid UserId { get; set; }
+    public User()
+    {
+        Id = Guid.CreateVersion7();
+        SecurityStamp = Guid.NewGuid().ToString();
+    }
 
-    public string DisplayName { get; set; } = null!;
+    public User(string userName)
+        : this()
+    {
+        UserName = userName;
+    }
 
-    public string PasswordHash { get; set; } = null!;
-
-    public string Role { get; set; } = null!;
+    public Role ApplicationRole { get; set; }
 }

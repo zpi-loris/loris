@@ -1,20 +1,17 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
+using Loris.Auth;
 using Loris.Background;
 using Loris.Channels;
+using Loris.Config;
 using Loris.Data;
-using loris.Extensions;
-using Loris.Extensions;
 using Loris.Jobs;
-using Loris.Json;
 using Loris.MQTT.Client;
 using loris.Services;
 using Loris.Services;
-using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
+// I was unaware that this implicitly sets up UseRouting and UseEndpoints
+// middleware consequently at the beginning and the end of the middleware pipeline
 var builder = WebApplication.CreateBuilder(args);
 
 var socketPath = Path.Combine("/", "run", "loris", "loris.socket");
@@ -42,12 +39,13 @@ builder.Services.AddSingleton<IStateCache, StateCache>();
 //
 // Configure channels for the ingestion subsystem
 //
-builder.Services.AddChannels();
+builder.AddConfigIngestionChannels();
 
 //
 // Pre startup tasks.
 // ORDER IS IMPORTANT
 //
+builder.Services.AddHostedService<PreStartupIdentitySeederJob>();
 builder.Services.AddHostedService<PreStartupAutomationJob>();
 builder.Services.AddHostedService<PreStartupStateCacheJob>();
 
@@ -63,34 +61,29 @@ builder.Services.AddSingleton<IDbWriteChannelHandler, DbWriteChannelHandler>();
 builder.Services.AddSingleton<IEventChannelHandler, EventChannelHandler>();
 
 // Register all custom automations blocks compilers
-builder.Services.AddAutomationsCompilers();
+builder.Services.AddConfigAutomationsCompilers();
 
 // Services for controller
 builder.Services.AddTransient<IChirpstackService, ChirpstackService>();
 builder.Services.AddTransient<IAutomationService, AutomationService>();
 builder.Services.AddTransient<IDeviceService, DeviceService>();
+builder.Services.AddTransient<IFunctionService, FunctionService>();
+builder.Services.AddTransient<ISensorService, SensorService>();
 builder.Services.AddTransient<IUserService, UserService>();
+builder.Services.AddTransient<IAuthService, AuthService>();
+builder.Services.AddTransient<ITokenService, TokenService>();
 
 // Chirpstacks integration background service and device grpc downlink service
-builder.Services.AddChirpstackIntegration<ChirpstackIntegrationHandler>(builder.Configuration);
-builder.Services.AddChirpstackDeviceService(builder.Configuration);
+builder.AddConfigChirpstackIntegration<ChirpstackIntegrationHandler>();
+builder.AddConfigChirpstackDeviceService();
 
-builder
-    .Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters.Add(
-            new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)
-        );
-        options.JsonSerializerOptions.TypeInfoResolver = new DefaultJsonTypeInfoResolver
-        {
-            Modifiers = { OneOfTypesPropertyModifier.Modifier },
-        };
-    });
+builder.Services.AddConfigControllers();
+builder.Services.AddConfigIdentity();
+builder.AddConfigAuth();
 
 builder.Services.AddProblemDetails();
 
-builder.Services.AddLorisOpenApi();
+builder.Services.AddConfigLorisOpenApi();
 
 builder.Services.Configure<RouteOptions>(options =>
 {
@@ -102,15 +95,15 @@ var app = builder.Build();
 // development open api and docs serving
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/openapi/v1.json", "v1");
     });
 }
 
-// app.UseHttpsRedirection();
+app.UseAuthentication();
 
 app.UseAuthorization();
 

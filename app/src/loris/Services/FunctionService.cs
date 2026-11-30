@@ -1,3 +1,4 @@
+using Loris.Contracts.Function;
 using Loris.Data;
 using Loris.Models;
 using Loris.Protocol;
@@ -18,7 +19,11 @@ public class FunctionService(
     private readonly IChirpstackService _chirpstackService = chirpstackService;
     private readonly LorisDbContext _ctx = ctx;
 
-    public async Task<Result> CallFunction(Guid id, object? arg, CancellationToken ct = default)
+    public async Task<Result> CallFunction(
+        Guid id,
+        CallFunctionRequest? request,
+        CancellationToken ct = default
+    )
     {
         var function = _ctx
             .Functions.Include(f => f.Device)
@@ -31,10 +36,13 @@ public class FunctionService(
 
         var call = new Call { FunctionId = function.DeviceFunctionId };
 
-        switch ((function.ArgType, arg))
+        switch ((function.ArgType, request?.Arg))
         {
             case (FuncArgType.Float, float floatVal):
                 call.FloatVal = floatVal;
+                break;
+            case (FuncArgType.Float, int intVal):
+                call.FloatVal = Convert.ToSingle(intVal);
                 break;
             case (FuncArgType.Int, int intVal):
                 call.IntVal = intVal;
@@ -45,18 +53,15 @@ public class FunctionService(
             case (FuncArgType.String, string strVal):
                 call.StrVal = strVal;
                 break;
-            case (FuncArgType.Float, _):
-            case (FuncArgType.String, _):
-            case (FuncArgType.Int, _):
-            case (FuncArgType.Bool, _):
+            case (FuncArgType.Void, null):
+                break;
+            default:
                 return Result.Failure(
                     FunctionErrors.InvalidArgument(
                         function.ArgType.ToString(),
-                        arg?.ToString() ?? "null"
+                        request?.ToString() ?? "null"
                     )
                 );
-            default:
-                break;
         }
 
         return await _chirpstackService.CallFunctionAsync(function.Device.DevEui, call, ct);
@@ -65,7 +70,7 @@ public class FunctionService(
     public async Task<Result> CallFunction(
         DevEui devEui,
         int functionId,
-        object? arg,
+        CallFunctionRequest? arg,
         CancellationToken ct = default
     ) => throw new NotImplementedException();
 }

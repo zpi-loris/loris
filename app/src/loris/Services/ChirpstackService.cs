@@ -19,10 +19,19 @@ public class ChirpstackService(
     private readonly IStateCache _stateCache = stateCache;
     private readonly DeviceService.DeviceServiceClient _downlinkClient = downlinkClient;
 
-    public Task<Result> AcceptAsync(DevEui devEui, CancellationToken ct = default)
+    public async Task<Result> AcceptAsync(DevEui devEui, CancellationToken ct = default)
     {
         var downlink = new Downlink { Ping = new DownPing { Type = DownPingType.Hello } };
-        return _downlinkClient.EnqueueDownlinkAsync(downlink, devEui, ct);
+        var result = await _downlinkClient.EnqueueDownlinkAsync(downlink, devEui, ct);
+        if (result.IsSuccess)
+        {
+            _logger.DownlinkScheduled(devEui, downlink);
+        }
+        else
+        {
+            _logger.DownlinkFailed(devEui, result.Error.Description);
+        }
+        return result;
     }
 
     public Task<Result> AcceptAsync(Guid deviceId, CancellationToken ct = default)
@@ -32,10 +41,23 @@ public class ChirpstackService(
         return AcceptAsync(devEui, ct);
     }
 
-    public Task<Result> CallFunctionAsync(DevEui devEui, Call call, CancellationToken ct = default)
+    public async Task<Result> CallFunctionAsync(
+        DevEui devEui,
+        Call call,
+        CancellationToken ct = default
+    )
     {
         var downlink = new Downlink { Call = call };
-        return _downlinkClient.EnqueueDownlinkAsync(downlink, devEui, ct);
+        var result = await _downlinkClient.EnqueueDownlinkAsync(downlink, devEui, ct);
+        if (result.IsSuccess)
+        {
+            _logger.DownlinkScheduled(devEui, downlink);
+        }
+        else
+        {
+            _logger.DownlinkFailed(devEui, result.Error.Description);
+        }
+        return result;
     }
 
     public Task<Result> CallFunctionAsync(Guid deviceId, Call call, CancellationToken ct = default)
@@ -45,10 +67,19 @@ public class ChirpstackService(
         return CallFunctionAsync(devEui, call, ct);
     }
 
-    public Task<Result> DisconnectAsync(DevEui devEui, CancellationToken ct = default)
+    public async Task<Result> DisconnectAsync(DevEui devEui, CancellationToken ct = default)
     {
         var downlink = new Downlink { Ping = new DownPing { Type = DownPingType.Disconnect } };
-        return _downlinkClient.EnqueueDownlinkAsync(downlink, devEui, ct);
+        var result = await _downlinkClient.EnqueueDownlinkAsync(downlink, devEui, ct);
+        if (result.IsSuccess)
+        {
+            _logger.DownlinkScheduled(devEui, downlink);
+        }
+        else
+        {
+            _logger.DownlinkFailed(devEui, result.Error.Description);
+        }
+        return result;
     }
 
     public Task<Result> DisconnectAsync(Guid deviceId, CancellationToken ct = default)

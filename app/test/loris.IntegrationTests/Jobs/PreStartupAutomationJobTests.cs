@@ -14,11 +14,11 @@ using Microsoft.Extensions.Options;
 
 namespace loris.IntegrationTests.Jobs;
 
-[Collection(TimescaleDbApplicationFactory.CollectionKey)]
-public sealed class PreStartupAutomationJobTests(TimescaleDbApplicationFactory appFactory)
+[Collection(LorisApplicationFactory.CollectionKey)]
+public sealed class PreStartupAutomationJobTests(LorisApplicationFactory appFactory)
     : IAsyncLifetime
 {
-    private readonly TimescaleDbApplicationFactory _appFactory = appFactory;
+    private readonly LorisApplicationFactory _appFactory = appFactory;
 
     public async ValueTask DisposeAsync()
     {

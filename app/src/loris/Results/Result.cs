@@ -51,6 +51,8 @@ public readonly record struct Result
 
     public static Result Failure(Error error) => new(false, error);
 
+    public static implicit operator Result(Error error) => Failure(error);
+
     public TOut Match<TOut>(Func<TOut> onSuccess, Func<Error, TOut> onFailure) =>
         IsSuccess ? onSuccess() : onFailure(Error);
 }

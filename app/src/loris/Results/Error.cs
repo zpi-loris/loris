@@ -13,6 +13,7 @@ public enum ErrorType
     Upstream = 5,
     Timeout = 6,
     Invalid = 7,
+    Authentication = 8,
 }
 
 public readonly record struct Error(string Code, string Description, ErrorType Type)
@@ -39,4 +40,7 @@ public readonly record struct Error(string Code, string Description, ErrorType T
 
     public static Error Invalid(string code, string description) =>
         new(code, description, ErrorType.Invalid);
+
+    public static Error Authentication(string code, string description) =>
+        new(code, description, ErrorType.Authentication);
 }

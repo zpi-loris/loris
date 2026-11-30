@@ -73,6 +73,6 @@ public sealed class TimeEventProducer(
     public void Dispose()
     {
         _stoppingCts?.Cancel();
-        _timer.Dispose();
+        _timer?.Dispose();
     }
 }

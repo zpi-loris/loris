@@ -1,7 +1,23 @@
+using Microsoft.AspNetCore.Identity;
+
 namespace Loris.Models;
 
-public enum UserRole
+public class UserRole : IdentityRole<Guid>
 {
-    ADMIN,
-    VIEWER,
+    public UserRole()
+    {
+        Id = Guid.CreateVersion7();
+    }
+
+    public UserRole(string roleName)
+        : this()
+    {
+        Name = roleName;
+    }
+}
+
+public enum Role
+{
+    Admin,
+    Viewer,
 }

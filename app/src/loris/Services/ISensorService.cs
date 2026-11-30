@@ -1,4 +1,4 @@
-using Loris.Dtos.Sensor;
+using Loris.Contracts.Sensor;
 using Loris.Results;
 
 namespace loris.Services;

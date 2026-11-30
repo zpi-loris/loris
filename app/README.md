@@ -59,6 +59,26 @@ your copy.
 > Keep in mind that for dotnet it is **double underscore (\__)** for nested
 > environmental variables
 
+#### JwtSettings
+
+For development the jwt token service is using _appsettings_ provider for token
+data, including the secret key. It will be replaced for something safer in the
+Production.
+
+**All the variables from the `appsettings.Development.example.json` in
+`JwtSettings` are required.** The variables provided in the example are already
+good to go
+
+- **required**:
+  - `JwtSettings__Key` - Secret key. **Must be at least 256 bits long.**
+  - `JwtSettings__Issuer` - _from RFC7519_ The "iss" (issuer) claim identifies
+    the principal that issued the JWT.
+  - `JwtSettings__Audience` - _from RFC7519_ The "aud" (audience) claim
+    identifies the recipients that the JWT is intended for. identifies the
+    principal that issued the JWT.
+  - `JwtSettings__ExpiryMinutes` - The time that the provided token is valid
+    for. Should be kept short for security
+
 #### TimescaleDB connection
 
 In order to use database connection for development, you need to provide a
@@ -116,6 +136,18 @@ To build and run the app use
 > [!IMPORTANT]
 >
 > Remember to set **required** environmental variables before running
+
+**Initialize the databse**
+
+```bash
+dotnet ef update
+
+# or if the db schema changed with breaking changes
+dotnet ef drop
+dotnet ef update
+```
+
+**Run the app**
 
 ```bash
 # from app/ directory point of view

@@ -26,7 +26,15 @@ public sealed class AutomationService(
     private readonly IServiceProvider _provider = provider;
     private readonly LorisDbContext _ctx = context;
     private readonly ILogger<AutomationService> _logger = logger;
-    private readonly IOptions<JsonOptions> _jsonOptions = jsonOptions;
+    private readonly JsonSerializerOptions _jsonOptions = jsonOptions.Value.JsonSerializerOptions;
+
+    public async Task<IEnumerable<AutomationDto>> GetAppliedAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var automations = await _ctx.Automations.ToListAsync(cancellationToken);
+        return automations.Select(a => AutomationDto.FromModel(a, _jsonOptions));
+    }
 
     public async Task<IReadOnlyList<AutomationError>> ValidateAsync(
         IReadOnlyList<AutomationDto> rules,
@@ -77,7 +85,6 @@ public sealed class AutomationService(
         // The dbContext should throw itself, but just to be sure I will throw (if cancelled)
         // again so the automations are not replaced in the runtime if the cancellation is requested
         await SaveToDiskAsync(rules, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
 
         // compile and apply rules
         var automations = Compile(rules, validationResults);
@@ -258,10 +265,6 @@ public sealed class AutomationService(
         CancellationToken cancellationToken = default
     )
     {
-        // use MVC defined jsonSerializerOptions. It is the same, that is applied to
-        // the .UseControllers().AddJsonOptions(options => {})
-        var jsonSerializerOptions = _jsonOptions.Value.JsonSerializerOptions;
-
         // we need to use transaction, to ensure automations replacement does
         // not corrupt data on failure
 
@@ -279,9 +282,9 @@ public sealed class AutomationService(
             {
                 Name = rule.Name,
                 AutomationId = rule.Id,
-                Triggers = JsonSerializer.Serialize(rule.Triggers, jsonSerializerOptions),
-                Conditions = JsonSerializer.Serialize(rule.Conditions, jsonSerializerOptions),
-                Actions = JsonSerializer.Serialize(rule.Actions, jsonSerializerOptions),
+                Triggers = JsonSerializer.Serialize(rule.Triggers, _jsonOptions),
+                Conditions = JsonSerializer.Serialize(rule.Conditions, _jsonOptions),
+                Actions = JsonSerializer.Serialize(rule.Actions, _jsonOptions),
             });
             _ctx.Automations.AddRange(automationModels);
             await _ctx.SaveChangesAsync(cancellationToken);

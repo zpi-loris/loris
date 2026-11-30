@@ -1,7 +1,9 @@
+using Loris.Auth;
 using Loris.Automations;
-using Loris.Extensions;
+using Loris.Controllers.Extensions;
 using Loris.OpenApi;
 using Loris.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Loris.Controllers;
@@ -21,6 +23,7 @@ public class AutomationsController(IAutomationService service) : ControllerBase
     /// This does not apply the rules yet
     /// </remarks>
     [HttpPost("validate")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesSuccessNoContent]
     [ProducesAutomationValidationError]
     [ProducesUnauthorized]
@@ -53,6 +56,7 @@ public class AutomationsController(IAutomationService service) : ControllerBase
     /// This will apply the rules to the system if they are valid
     /// </remarks>
     [HttpPost("apply")]
+    [Authorize(Policy = Policies.AdminOnly)]
     [ProducesSuccessNoContent]
     [ProducesAutomationValidationError]
     [ProducesUnauthorized]
@@ -86,5 +90,5 @@ public class AutomationsController(IAutomationService service) : ControllerBase
     [HttpGet]
     [ProducesSuccess]
     public async Task<IEnumerable<AutomationDto>> GetCurrent(CancellationToken ct) =>
-        throw new NotImplementedException();
+        await _service.GetAppliedAsync(ct);
 }

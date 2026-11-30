@@ -33,8 +33,7 @@ public class PreStartupAutomationJob(
         var service = scope.ServiceProvider.GetRequiredService<IAutomationService>();
 
         var automations = await ctx.Automations.ToListAsync(cancellationToken);
-
-        var dtos = TransformToDtos(automations);
+        var dtos = automations.Select(a => AutomationDto.FromModel(a, _jsonOptions)).ToList();
 
         // we want to force the application of the rules, and log the errors if any
         var errors = await service.ApplyAsync(dtos, force: true, cancellationToken);
@@ -44,34 +43,6 @@ public class PreStartupAutomationJob(
         }
 
         _logger.JobFinished(nameof(PreStartupAutomationJob));
-    }
-
-    private List<AutomationDto> TransformToDtos(IEnumerable<Automation> automations)
-    {
-        var list = new List<AutomationDto>(automations.Count());
-        foreach (var automation in automations)
-        {
-            try
-            {
-                list.Add(ToDto(automation));
-            }
-            catch (Exception ex)
-            {
-                _logger.AutomationDeserializationError(ex, automation.AutomationId);
-            }
-        }
-        return list;
-    }
-
-    private AutomationDto ToDto(Automation automation)
-    {
-        return new AutomationDto(
-            automation.AutomationId,
-            automation.Name,
-            JsonSerializer.Deserialize<ITriggerDto[]>(automation.Triggers, _jsonOptions)!,
-            JsonSerializer.Deserialize<IConditionDto[]>(automation.Conditions, _jsonOptions)!,
-            JsonSerializer.Deserialize<IActionDto[]>(automation.Actions, _jsonOptions)!
-        );
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
