@@ -4,12 +4,13 @@ namespace Loris.Contracts.Sensor;
 
 public record SensorResponse
 {
-    public required Guid SensorId { get; init; }
-    public required int DeviceSensorId { get; init; }
-    public required string Name { get; init; }
-    public required string Description { get; init; }
-    public required SensorValueType ValueType { get; init; }
-    public required SensorSemantics Semantics { get; init; }
+    public Guid SensorId { get; init; }
+    public int DeviceSensorId { get; init; }
+    public string Name { get; init; } = null!;
+    public string Description { get; init; } = null!;
+    public SensorValueType ValueType { get; init; }
+    public SensorSemantics Semantics { get; init; }
+    public string? Unit { get; init; }
 
     public static SensorResponse FromModel(Models.Sensor sensor)
     {
@@ -21,6 +22,7 @@ public record SensorResponse
             Description = sensor.Description,
             ValueType = sensor.ValueType,
             Semantics = sensor.Semantics,
+            Unit = sensor.Unit,
         };
     }
 }
