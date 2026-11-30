@@ -545,26 +545,53 @@ def invoke_device(args):
         sys.exit(1)
 
     function_id = ""
+    arg_type = None
 
     for function in device["functions"]:
         if args.identifier:
             if function.get("deviceFunctionId") == args.function:
                 function_id = function.get("functionId")
+                arg_type = function.get("argType")
                 break
         else:
             if function.get("name") == args.function:
                 function_id = function.get("functionId")
+                arg_type = function.get("argType")
                 break
 
     # Invoke the FunctionId
     request_url = f"{base_url}/functions/{function_id}/invoke"
 
+    def get_bool(input):
+        input.lowercase()
+        if input == "1" or input.lowercase() == "true":
+            return True
+        elif input == "0" or input.lowercase() == "false":
+            return False
+        raise ValueError(f"not a bool: {input}")
+
+    payload = None
     if args.arg:
-        payload = {"arg": args.arg}
+        try:
+            match arg_type:
+                case "int":
+                    payload = {"arg": int(args.arg)}
+                case "float":
+                    payload = {"arg": float(args.arg)}
+                case "bool":
+                    payload = {"arg": get_bool(args.arg)}
+                case "string":
+                    payload = {"arg": args.arg}
+                case _:
+                    payload = None
+        except ValueError:
+            print(
+                f"Wrong value as argument, type should be {arg_type} and the arg is {args.arg}"
+            )
+            sys.exit(1)
 
     try:
-        if args.arg:
-            session.post(request_url, headers=headers, json=payload)
+        r = session.post(request_url, headers=headers, json=payload)
 
         if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
@@ -702,7 +729,7 @@ device_subparser.set_defaults(func=lambda _args: device_subparser.print_help())
 
 device_subparsers = device_subparser.add_subparsers(help="Device actions")
 
-# Accept: `loris device accept [-v] [-d] <device>`
+# Accept: `loris device accept [-l] [-d] <device>`
 accept_subparser = device_subparsers.add_parser("accept", help="Accept the device")
 accept_subparser.add_argument(
     "device",
@@ -717,7 +744,7 @@ accept_subparser.add_argument(
 )
 accept_subparser.set_defaults(func=accept)
 
-# Disconnect: `loris device disconnect [-v] [-d] [-f] <device>`
+# Disconnect: `loris device disconnect [-l] [-d] [-f] <device>`
 disconnect_subparser = device_subparsers.add_parser(
     "disconnect", help="Disconnect the device"
 )
@@ -737,7 +764,7 @@ disconnect_subparser.add_argument(
 )
 disconnect_subparser.set_defaults(func=disconnect)
 
-# Ignore: `loris device ignore [-v] [-d] [-r] <device>`
+# Ignore: `loris device ignore [-l] [-d] [-r] <device>`
 ignore_subparser = device_subparsers.add_parser("ignore", help="Ignore the device")
 ignore_subparser.add_argument(
     "-d", "--by-eui", help="Select the device by EUI", action="store_true"
@@ -755,7 +782,7 @@ ignore_subparser.add_argument(
 )
 ignore_subparser.set_defaults(func=ignore)
 
-# List: `loris device list [-v] [-p] [-a] [-i] [-d]`
+# List: `loris device list [-l] [-p] [-a] [-i] [-d]`
 list_subparser = device_subparsers.add_parser("list", help="List devices")
 list_subparser.add_argument("-l", "--long", help="Verbose output", action="store_true")
 list_subparser.add_argument(
@@ -772,7 +799,7 @@ list_subparser.add_argument(
 )
 list_subparser.set_defaults(func=list_devices)
 
-# Info: `loris device info [-v] [-d] <device>`
+# Info: `loris device info [-l] [-d] <device>`
 info_device_subparser = device_subparsers.add_parser(
     "info", help="Show information about the device"
 )
@@ -787,7 +814,7 @@ info_device_subparser.add_argument(
 )
 info_device_subparser.set_defaults(func=device)
 
-# Rename: `loris device rename [-v] [-d] <device> <new_friendly_name>`
+# Rename: `loris device rename [-l] [-d] <device> <new_friendly_name>`
 rename_device_subparser = device_subparsers.add_parser(
     "rename", help="Rename the device (changes the friendlyName)"
 )
@@ -805,7 +832,7 @@ rename_device_subparser.add_argument(
 )
 rename_device_subparser.set_defaults(func=rename_device)
 
-# Replace: `loris device replace [-v] [-d] [-x] <old_device> <new_device>`
+# Replace: `loris device replace [-l] [-d] [-x] <old_device> <new_device>`
 replace_device_subparser = device_subparsers.add_parser(
     "replace", help="Replace the device (requires the same capabilities)"
 )
@@ -847,7 +874,7 @@ invoke_device_subparser.add_argument(
 invoke_device_subparser.add_argument(
     "-a",
     "--arg",
-    action="append",
+    type=str,
     default=None,
     help="Pass the argument",
 )
