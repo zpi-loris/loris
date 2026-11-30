@@ -1,25 +1,13 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 using Loris.Auth;
 using Loris.Background;
 using Loris.Channels;
+using Loris.Config;
 using Loris.Data;
-using loris.Extensions;
-using Loris.Extensions;
 using Loris.Jobs;
-using Loris.Json;
-using Loris.Models;
 using Loris.MQTT.Client;
 using loris.Services;
 using Loris.Services;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
 // I was unaware that this implicitly sets up UseRouting and UseEndpoints
@@ -51,7 +39,7 @@ builder.Services.AddSingleton<IStateCache, StateCache>();
 //
 // Configure channels for the ingestion subsystem
 //
-builder.Services.AddChannels();
+builder.AddConfigIngestionChannels();
 
 //
 // Pre startup tasks.
@@ -73,7 +61,7 @@ builder.Services.AddSingleton<IDbWriteChannelHandler, DbWriteChannelHandler>();
 builder.Services.AddSingleton<IEventChannelHandler, EventChannelHandler>();
 
 // Register all custom automations blocks compilers
-builder.Services.AddAutomationsCompilers();
+builder.Services.AddConfigAutomationsCompilers();
 
 // Services for controller
 builder.Services.AddTransient<IChirpstackService, ChirpstackService>();
@@ -86,100 +74,21 @@ builder.Services.AddTransient<IAuthService, AuthService>();
 builder.Services.AddTransient<ITokenService, TokenService>();
 
 // Chirpstacks integration background service and device grpc downlink service
-builder.Services.AddChirpstackIntegration<ChirpstackIntegrationHandler>(builder.Configuration);
-builder.Services.AddChirpstackDeviceService(builder.Configuration);
+builder.AddConfigChirpstackIntegration<ChirpstackIntegrationHandler>();
+builder.AddConfigChirpstackDeviceService();
 
-builder
-    .Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters.Add(
-            new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)
-        );
-        options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
-        options.JsonSerializerOptions.TypeInfoResolver = new DefaultJsonTypeInfoResolver
-        {
-            Modifiers = { OneOfTypesPropertyModifier.Modifier },
-        };
-    });
+builder.Services.AddConfigControllers();
+builder.Services.AddConfigIdentity();
+builder.AddConfigAuth();
 
 builder.Services.AddProblemDetails();
 
-builder.Services.AddLorisOpenApi();
+builder.Services.AddConfigLorisOpenApi();
 
 builder.Services.Configure<RouteOptions>(options =>
 {
     options.LowercaseUrls = true;
 });
-
-builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
-var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JwtSettings>()!;
-
-builder
-    .Services.AddIdentityCore<User>(options =>
-    {
-        // identity user
-        options.User.RequireUniqueEmail = false;
-
-        // paswords
-        options.Password.RequiredLength = 8;
-        options.Password.RequireLowercase = true;
-        options.Password.RequireUppercase = true;
-        options.Password.RequireDigit = true;
-        options.Password.RequireNonAlphanumeric = false;
-
-        // sign-in
-        options.SignIn.RequireConfirmedAccount = false;
-        options.SignIn.RequireConfirmedEmail = false;
-        options.SignIn.RequireConfirmedPhoneNumber = false;
-    })
-    .AddRoles<UserRole>()
-    .AddEntityFrameworkStores<LorisDbContext>();
-
-builder
-    .Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    // .Services.AddAuthentication(options =>
-    // {
-    //     // NOTE: apparently this must be declared explicitly instead of just passing
-    //     // the default scheme like above
-    //     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    //     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-    // })
-    .AddJwtBearer(options =>
-    {
-        // disables the old xml claim type URIs
-        options.MapInboundClaims = false;
-        options.IncludeErrorDetails = builder.Environment.IsDevelopment();
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtSettings.Issuer,
-            ValidAudience = jwtSettings.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key)),
-            ClockSkew = TimeSpan.Zero,
-            NameClaimType = JwtRegisteredClaimNames.Name,
-            RoleClaimType = "role",
-        };
-    });
-
-builder
-    .Services.AddAuthorizationBuilder()
-    .AddPolicy(
-        "AdminOnly",
-        policy => policy.RequireAuthenticatedUser().RequireRole(Role.Admin.ToString())
-    )
-    .AddFallbackPolicy(
-        "AllUsers",
-        policy =>
-            policy
-                .RequireAuthenticatedUser()
-                .RequireRole(Role.Admin.ToString(), Role.Viewer.ToString())
-    );
-
-builder.Services.AddSingleton<IAuthorizationHandler, SocketPermissiveAuthorizationHandler>();
 
 var app = builder.Build();
 

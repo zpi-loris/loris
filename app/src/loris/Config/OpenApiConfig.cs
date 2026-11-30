@@ -7,13 +7,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.OpenApi;
 
-namespace Loris.Extensions;
+namespace Loris.Config;
 
-public static class OpenApiServiceCollectionExtension
+public static class OpenApiConfig
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddLorisOpenApi()
+        public IServiceCollection AddConfigLorisOpenApi()
         {
             services.AddOpenApi(options =>
             {

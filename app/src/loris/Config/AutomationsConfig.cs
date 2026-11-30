@@ -3,13 +3,13 @@ using Loris.Automations.Actions;
 using Loris.Automations.Conditions;
 using Loris.Automations.Triggers;
 
-namespace Loris.Extensions;
+namespace Loris.Config;
 
-public static class AutomationServiceCollectionExtensions
+public static class AutomationsConfig
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddAutomationsCompilers()
+        public IServiceCollection AddConfigAutomationsCompilers()
         {
             services.Scan(scan =>
                 scan.FromAssemblyOf<ITriggerCompiler>()

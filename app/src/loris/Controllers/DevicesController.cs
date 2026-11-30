@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using Loris.Auth;
 using Loris.Contracts.Device;
-using Loris.Extensions;
+using Loris.Controllers.Extensions;
 using Loris.Models;
 using Loris.OpenApi;
 using Loris.Services;

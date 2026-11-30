@@ -1,13 +1,9 @@
 using Loris.Auth;
 using Loris.Contracts.Auth;
-using Loris.Extensions;
-using Loris.Models;
+using Loris.Controllers.Extensions;
 using Loris.OpenApi;
-using Loris.Results.Errors;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Loris.Controllers;
 

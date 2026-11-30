@@ -1,8 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Loris.Contracts.User;
-using Loris.Extensions;
-using Loris.Models;
+using Loris.Controllers.Extensions;
 using Loris.OpenApi;
 using Loris.Services;
 using Microsoft.AspNetCore.Mvc;

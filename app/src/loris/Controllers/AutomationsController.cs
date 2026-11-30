@@ -1,6 +1,6 @@
 using Loris.Auth;
 using Loris.Automations;
-using Loris.Extensions;
+using Loris.Controllers.Extensions;
 using Loris.OpenApi;
 using Loris.Services;
 using Microsoft.AspNetCore.Authorization;

@@ -2,7 +2,7 @@ using System.Net.Sockets;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 
-namespace loris.Extensions;
+namespace Loris.Config;
 
 public static class ConfigWebHostExtensions
 {

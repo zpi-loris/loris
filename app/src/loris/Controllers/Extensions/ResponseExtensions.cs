@@ -2,9 +2,9 @@ using Loris.Automations;
 using Loris.Results;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Loris.Extensions;
+namespace Loris.Controllers.Extensions;
 
-public static class ControllerExtensions
+public static class ResponseExtensions
 {
     extension(ControllerBase controller)
     {
