@@ -559,12 +559,12 @@ def invoke_device(args):
     # Invoke the FunctionId
     request_url = f"{base_url}/functions/{function_id}/invoke"
 
+    payload = ""
     if args.arg:
-        payload = {"arg": args.arg}
+        payload = {"arg": args.arg[0]}
 
     try:
-        if args.arg:
-            session.post(request_url, headers=headers, json=payload)
+        r = session.post(request_url, headers=headers, json=payload)
 
         if not r.ok:
             print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
@@ -847,7 +847,7 @@ invoke_device_subparser.add_argument(
 invoke_device_subparser.add_argument(
     "-a",
     "--arg",
-    action="append",
+    type=str,
     default=None,
     help="Pass the argument",
 )
