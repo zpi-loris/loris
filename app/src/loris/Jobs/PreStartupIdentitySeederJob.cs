@@ -4,18 +4,18 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Loris.Jobs;
 
-public class PreStartupAdminSeederJob(
-    ILogger<PreStartupAdminSeederJob> logger,
+public class PreStartupIdentitySeederJob(
+    ILogger<PreStartupIdentitySeederJob> logger,
     IServiceScopeFactory serviceScopeFactory
 ) : IHostedService
 {
-    private readonly ILogger<PreStartupAdminSeederJob> _logger = logger;
+    private readonly ILogger<PreStartupIdentitySeederJob> _logger = logger;
     private readonly IServiceScopeFactory _scopeFactory = serviceScopeFactory;
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
-        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<UserRole>>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
 
         foreach (var item in Enum.GetValues<Role>())
@@ -25,7 +25,7 @@ public class PreStartupAdminSeederJob(
             if (!await roleManager.RoleExistsAsync(role))
             {
                 _logger.SeedingRole(role);
-                await roleManager.CreateAsync(new IdentityRole(role));
+                await roleManager.CreateAsync(new UserRole(role));
             }
         }
 
@@ -34,7 +34,7 @@ public class PreStartupAdminSeederJob(
         if (await userManager.FindByNameAsync("admin") is null)
         {
             _logger.SeedingUser("admin");
-            var admin = new User { UserName = "admin" };
+            var admin = new User { UserName = "admin", ApplicationRole = Role.Admin };
             await userManager.CreateAsync(admin, "Admin123");
             await userManager.AddToRoleAsync(admin, Role.Admin.ToString());
         }
