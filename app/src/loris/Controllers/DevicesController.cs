@@ -292,10 +292,10 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     ) => this.ToActionResult(await _service.DisconnectAsync(devEui, force, ct));
 
     /// <summary>
-    /// Replace device by name
+    /// Replace device by id
     /// </summary>
     /// <remarks>
-    /// Replaces a device identified by its unique friendly name.
+    /// Replaces a device identified by its unique id.
     /// For a replacement to be successful, the substitute device must have the same capabilities as the original device.
     /// The replacement device will inherit the original device's friendly name and will be accepted automatically.
     /// The substitute device must be in a PENDING state and not be ignored. The replacement will attempt to disconnect the original device, but
