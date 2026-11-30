@@ -134,13 +134,6 @@ result_t function_turn_on_pump_for_secs(void* v_secs) {
   return OK;
 }
 
-result_t report_dummy(report_t* out, sensor_t* sensor) {
-  *out = (report_t){ .sensor_id = sensor->id,
-                     .which_value = REPORT_VALUE_INT,
-                     .value.int_val = -1 };
-  return OK;
-}
-
 bool setup_devices(void) {
   LOG_INF("Setting up devices");
 
@@ -175,17 +168,6 @@ int main() {
 
   capabilities_t capabilities;
   capabilities_init(&capabilities, "plant-irrigator", DEVICE_CLASS_A);
-
-  capabilities_add_sensor(
-      &capabilities,
-      "dummy_sensor",
-      "",
-      SENSOR_VALUE_TYPE_INT,
-      SENSOR_SEMANTICS_UNIVERSAL,
-      "",
-      &report_dummy,
-      30
-  );
 
   capabilities_add_function(
       &capabilities,
