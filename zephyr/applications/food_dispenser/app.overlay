@@ -35,7 +35,6 @@
   };
 };
 
-
 &adc0 {
   status = "okay";
   #address-cells = <1>;
@@ -68,4 +67,10 @@
   prescale = <0>;
   prescale-timer0 = <255>;
   status = "okay";
+};
+
+
+&rtc_timer {
+  status = "okay";
+  wakeup-source;
 };
