@@ -1,4 +1,4 @@
-import { Alert, Group, Paper, Skeleton, Stack, Text, Tooltip } from '@mantine/core';
+import { Alert, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
 import type { SensorResponse } from '../../api/types';
 import type { ReactNode } from 'react';
 import { formatDateTime, formatNumber } from '../../utils/format';
@@ -51,12 +51,10 @@ export function SensorPanel({ sensor, range, enabled = true, titlePrefix, action
                 <Group justify="space-between" align="flex-start" wrap="nowrap">
                     <Stack gap={2}>
                         <Group gap={6} align="baseline" wrap="wrap">
-                            <Tooltip label={sensor.description || sensor.name} disabled={!sensor.description}>
-                                <Text fw={700} fz={fz}>
-                                    {titlePrefix}
-                                    {sensor.name}
-                                </Text>
-                            </Tooltip>
+                            <Text fw={700} fz={fz}>
+                                {titlePrefix}
+                                {sensor.name}
+                            </Text>
                             <Text fz={fz}>:</Text>
                             <Text fw={700} fz={fz} c="blue.7">
                                 {latest ? formatLatest(latest.value, sensor.unit) : '—'}
@@ -65,6 +63,11 @@ export function SensorPanel({ sensor, range, enabled = true, titlePrefix, action
                                 ({sensor.valueType})
                             </Text>
                         </Group>
+                        {sensor.description && (
+                            <Text fz={fz} c="dimmed">
+                                {sensor.description}
+                            </Text>
+                        )}
                         <Text size="xs" c="dimmed">
                             {latest ? `Last reading ${formatDateTime(latest.t)}` : 'No recent readings'}
                             {query.isError && series && ' · refresh failed, showing cached data'}
