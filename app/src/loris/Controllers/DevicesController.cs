@@ -371,4 +371,25 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
         [FromBody] DeviceReplaceRequest request,
         CancellationToken ct
     ) => this.ToActionResult(await _service.ReplaceAsync(devEui, request, ct));
+    [HttpDelete("by-id/{deviceId}")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    public async Task<IActionResult> DeleteById(
+        Guid deviceId,
+        [DefaultValue(false)] [FromQuery] bool force,
+        CancellationToken ct
+    ) => this.ToActionResult(await _service.DeleteAsync(deviceId, force, ct));
+    [HttpDelete("by-eui/{devEui}")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    public async Task<IActionResult> DeleteByEui(
+        DevEui devEui,
+        [DefaultValue(false)] [FromQuery] bool force,
+        CancellationToken ct
+    ) => this.ToActionResult(await _service.DeleteAsync(devEui, force, ct));
+    [HttpDelete("by-name/{name}")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    public async Task<IActionResult> DeleteName(
+        string name,
+        [DefaultValue(false)] [FromQuery] bool force,
+        CancellationToken ct
+    ) => this.ToActionResult(await _service.DeleteAsync(name, force, ct));
 }
