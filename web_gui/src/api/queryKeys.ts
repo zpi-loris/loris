@@ -1,0 +1,10 @@
+import type { DeviceStatus, Uuid } from './types';
+
+export const queryKeys = {
+    devicesRoot: ['devices'] as const,
+    devices: (status?: DeviceStatus[]) =>
+        ['devices', status ? [...status].sort().join(',') : 'all'] as const,
+    readingsRoot: ['readings'] as const,
+    readings: (sensorId: Uuid, range: string) =>
+        ['readings', sensorId, range] as const,
+};
