@@ -3,14 +3,8 @@ using Loris.Json;
 
 namespace Loris.Automations.Conditions.Sensor;
 
-public record SensorConditionDto : IConditionDto, IDeviceSensorBlockDto
+public record SensorConditionDto : SensorBlockBase, IConditionDto
 {
-    [JsonPropertyName("device")]
-    public required string DeviceFriendlyName { get; init; }
-
-    [JsonPropertyName("sensor")]
-    public required string SensorName { get; init; }
-
     [JsonOneOfTypes(typeof(bool), typeof(int), typeof(float), typeof(string))]
     public object? Is { get; init; }
 

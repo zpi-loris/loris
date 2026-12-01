@@ -4,14 +4,8 @@ using Loris.Json;
 namespace Loris.Automations.Actions.DeviceCall;
 
 // TODO make value optional
-public record DeviceCallActionDto : IActionDto, IDeviceFunctionBlockDto
+public record DeviceCallActionDto : FunctionBlockBase, IActionDto
 {
-    [JsonPropertyName("device")]
-    public required string DeviceFriendlyName { get; init; }
-
-    [JsonPropertyName("function")]
-    public required string FunctionName { get; init; }
-
     [JsonOneOfTypes(typeof(bool), typeof(int), typeof(float), typeof(string))]
     public object? Value { get; init; }
 
