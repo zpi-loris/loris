@@ -1,11 +1,10 @@
 using System.Text.Json.Serialization;
-using Loris.Data;
 using Loris.Json;
-using Loris.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Loris.Automations.Triggers.Sensor;
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public record SensorTriggerDto : SensorBlockBase, ITriggerDto
 {
     public bool Changed { get; init; } = false;
@@ -13,6 +12,8 @@ public record SensorTriggerDto : SensorBlockBase, ITriggerDto
     // SENSOR CROSSED
     [JsonOneOfTypes(typeof(int), typeof(float))]
     public object? Crossed { get; init; }
+
+    [JsonPropertyName("top-bottom")]
     public bool TopBottom { get; init; } = false;
 
     // SENSOR CHANGED ABOVE
