@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Loris.Automations;
 
-public abstract class SensorBlockBase : DeviceBlockBase, ISensorBlock
+public abstract record SensorBlockBase : DeviceBlockBase, ISensorBlock
 {
     [JsonPropertyName("sensor")]
     public required string SensorName { get; init; }

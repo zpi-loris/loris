@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Loris.Automations;
 
-public abstract class DeviceBlockBase : IDeviceBlockDto
+public abstract record DeviceBlockBase : IDeviceBlock
 {
     [JsonPropertyName("device")]
     public required string DeviceFriendlyName { get; init; }

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Loris.Automations;
 
-public abstract class FunctionBlockBase : DeviceBlockBase, IFunctionBlock
+public abstract record FunctionBlockBase : DeviceBlockBase, IFunctionBlock
 {
     [JsonPropertyName("function")]
     public required string FunctionName { get; init; }
@@ -13,7 +13,7 @@ public abstract class FunctionBlockBase : DeviceBlockBase, IFunctionBlock
     private Function? _function = null;
     private bool _cached = false;
 
-    public async Task<Function?> GetSensorAsync(
+    public async Task<Function?> GetFunctionAsync(
         IDbContextFactory<LorisDbContext> ctxFactory,
         CancellationToken cancellationToken
     )
