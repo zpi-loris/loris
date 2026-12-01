@@ -24,7 +24,7 @@ public sealed class ProducesDeviceStateConflictAttribute
     {
         Description =
             @"The device is in a state that does not allow the requested operation.
-            This involves accept, disconnect and ignore operations.
+            This involves accept, disconnect, ignore and delete operations.
             The device must be in a state that allows the requested operation.";
     }
 }
