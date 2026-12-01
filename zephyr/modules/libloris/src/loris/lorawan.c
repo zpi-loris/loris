@@ -7,10 +7,10 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/lorawan/lorawan.h>
 #include <zephyr/pm/policy.h>
+#include <zephyr/pm/state.h>
 
 #include "loris/lorawan.h"
 #include "loris/nvs.h"
-#include "zephyr/pm/state.h"
 
 LOG_MODULE_REGISTER(loris_lw, LOG_LEVEL_DBG);
 
@@ -30,7 +30,6 @@ static void pm_lock_put() {
   pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
   pm_policy_state_lock_put(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
 }
-
 #endif
 
 static lr_lw_result_t join(
