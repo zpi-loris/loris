@@ -10,12 +10,10 @@
     max-pulse = <PWM_USEC(2500)>;
   };
 
-  /*
   zephyr,user {
     io-channels = <&adc0 7>;
     io-channel-names = "weight";
   };
-  */
 };
 
 
@@ -37,7 +35,6 @@
   };
 };
 
-/*
 &adc0 {
   status = "okay";
   #address-cells = <1>;
@@ -52,13 +49,12 @@
     zephyr,vref-mv = <1100>;
   };
 };
-*/
 
 
 &pinctrl {
   mcpwm0_default: mcpwm0_default {
     group1 {
-      pinmux = <MCPWM0_OUT0A_GPIO27>;
+      pinmux = <MCPWM0_OUT0A_GPIO32>;
       output-enable;
     };
   };
