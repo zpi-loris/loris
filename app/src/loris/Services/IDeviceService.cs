@@ -85,4 +85,7 @@ public interface IDeviceService
         DeviceReplaceRequest request,
         CancellationToken ct = default
     );
+    public Task<Result> DeleteAsync(Guid deviceId, bool force, CancellationToken ct = default);
+    public Task<Result> DeleteAsync(DevEui devEui, bool force, CancellationToken ct = default);
+    public Task<Result> DeleteAsync(string name, bool force, CancellationToken ct = default);
 }

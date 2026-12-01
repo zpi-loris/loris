@@ -498,10 +498,10 @@ public class DeviceService(
         return DeviceResponse.FromModel(original);
     }
 
-    private async Task ExecuteDeleteAsync(Device substitute)
+    private async Task ExecuteDeleteAsync(Device device)
     {
         // wipe out readings
-        foreach (var sensor in substitute.Sensors)
+        foreach (var sensor in device.Sensors)
         {
             await _ctx
                 .SensorReadings.Where(r => r.SensorId == sensor.SensorId)
@@ -510,22 +510,22 @@ public class DeviceService(
             _logger.ReadingsDeleted(sensor.SensorId);
         }
 
-        // wipe out substitute sensors
+        // wipe out device sensors
         await _ctx
-            .Sensors.Where(s => s.DeviceId == substitute.DeviceId)
+            .Sensors.Where(s => s.DeviceId == device.DeviceId)
             .ExecuteDeleteAsync(CancellationToken.None);
 
-        // wipe out substitute functions
+        // wipe out device functions
         await _ctx
-            .Functions.Where(f => f.DeviceId == substitute.DeviceId)
+            .Functions.Where(f => f.DeviceId == device.DeviceId)
             .ExecuteDeleteAsync(CancellationToken.None);
 
-        // wipe device
+        // wipe out device
         await _ctx
-            .Devices.Where(d => d.DeviceId == substitute.DeviceId)
+            .Devices.Where(d => d.DeviceId == device.DeviceId)
             .ExecuteDeleteAsync(CancellationToken.None);
 
-        _logger.DeviceDeleted(substitute.FriendlyName, substitute.DeviceId);
+        _logger.DeviceDeleted(device.FriendlyName, device.DeviceId);
     }
 
     private async Task<Result<Device>> FindSubstitute(
@@ -565,5 +565,63 @@ public class DeviceService(
             ),
             _ => DeviceErrors.InvalidSubstituteKey(request.With),
         };
+    }
+
+    public async Task<Result> DeleteAsync(Guid deviceId, bool force, CancellationToken ct = default)
+    {
+        var device = await _ctx
+            .Devices.Include(d => d.Sensors)
+            .Include(d => d.Functions)
+            .SingleOrDefaultAsync(d => d.DeviceId == deviceId, ct);
+        if (device is null)
+        {
+            return DeviceErrors.NotFound(deviceId);
+        }
+        return await DeleteDeviceAsync(device, force, ct);
+    }
+
+    public async Task<Result> DeleteAsync(DevEui devEui, bool force, CancellationToken ct = default)
+    {
+        var device = await _ctx
+            .Devices.Include(d => d.Sensors)
+            .Include(d => d.Functions)
+            .SingleOrDefaultAsync(d => d.DevEui == devEui, ct);
+        if (device is null)
+        {
+            return DeviceErrors.NotFound(devEui);
+        }
+        return await DeleteDeviceAsync(device, force, ct);
+    }
+
+    public async Task<Result> DeleteAsync(string name, bool force, CancellationToken ct = default)
+    {
+        var device = await _ctx
+            .Devices.Include(d => d.Sensors)
+            .Include(d => d.Functions)
+            .SingleOrDefaultAsync(d => d.FriendlyName == name, ct);
+        if (device is null)
+        {
+            return DeviceErrors.NotFound(name);
+        }
+        return await DeleteDeviceAsync(device, force, ct);
+    }
+
+    private async Task<Result> DeleteDeviceAsync(Device device, bool force, CancellationToken ct)
+    {
+        if (!force && device.DeviceStatus == DeviceStatus.ACTIVE)
+        {
+            return DeviceErrors.Active(device.FriendlyName);
+        }
+        else if (device.DeviceStatus == DeviceStatus.ACTIVE)
+        {
+            var disconnectResult = await _chirpstackService.DisconnectAsync(device.DevEui, ct);
+            if (disconnectResult.IsFailure)
+            {
+                _logger.DownlinkFailed(device.DevEui, disconnectResult.Error.Description);
+            }
+        }
+
+        await ExecuteDeleteAsync(device);
+        return Result.Success();
     }
 }

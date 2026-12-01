@@ -289,7 +289,10 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
     /// Disconnects a device, forcing it to send capabilities instead of reports until the next uplink.
     /// </remarks>
     /// <param name="force">
-    /// If true, the device will be disconnected even if it is not accepted.
+    /// If true, the device will be disconnected even if it is not accepted. Note that this is the only Disconnect
+    /// endpoint that tries to disconnect the device even if it is not in the database.
+    /// This is because the device may have been accepted and then deleted/replaced without successfully disconnecting it.
+    /// We can still schedule a downlink to disconnect the device using it's devEUI, even if it is not in the database.
     /// </param>
     [HttpPost("by-eui/{devEui}/disconnect")]
     [Authorize(Policy = Policies.AdminOnly)]
@@ -371,4 +374,73 @@ public class DevicesController(IDeviceService deviceService) : ControllerBase
         [FromBody] DeviceReplaceRequest request,
         CancellationToken ct
     ) => this.ToActionResult(await _service.ReplaceAsync(devEui, request, ct));
+
+    /// <summary>
+    /// Delete device by id
+    /// </summary>
+    /// <remarks>
+    /// Deletes a device identified by its unique id.
+    /// For a deletion to be successful, the device can't be in an ACTIVE state.
+    /// If the device is ACTIVE, it must be disconnected first.
+    /// </remarks>
+    /// <param name="force">
+    /// If true, the device will be deleted even if it is accepted.
+    /// There will be a disconnect downlink scheduled for the device, but the results of this operation are ignored.
+    /// </param>
+    [HttpDelete("by-id/{deviceId}")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
+    [ProducesDeviceStateConflict]
+    public async Task<IActionResult> DeleteById(
+        Guid deviceId,
+        [DefaultValue(false)] [FromQuery] bool force,
+        CancellationToken ct
+    ) => this.ToActionResult(await _service.DeleteAsync(deviceId, force, ct));
+
+    /// <summary>
+    /// Delete device by devEui
+    /// </summary>
+    /// <remarks>
+    /// Deletes a device identified by its unique LoraWAN devEUI address.
+    /// For a deletion to be successful, the device can't be in an ACTIVE state.
+    /// If the device is ACTIVE, it must be disconnected first.
+    /// </remarks>
+    /// <param name="force">
+    /// If true, the device will be deleted even if it is accepted.
+    /// There will be a disconnect downlink scheduled for the device, but the results of this operation are ignored.
+    /// </param>
+    [HttpDelete("by-eui/{devEui}")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
+    [ProducesDeviceStateConflict]
+    public async Task<IActionResult> DeleteByEui(
+        DevEui devEui,
+        [DefaultValue(false)] [FromQuery] bool force,
+        CancellationToken ct
+    ) => this.ToActionResult(await _service.DeleteAsync(devEui, force, ct));
+
+    /// <summary>
+    /// Delete device by name
+    /// </summary>
+    /// <remarks>
+    /// Deletes a device identified by its unique friendly name.
+    /// For a deletion to be successful, the device can't be in an ACTIVE state.
+    /// If the device is ACTIVE, it must be disconnected first.
+    /// </remarks>
+    /// <param name="force">
+    /// If true, the device will be deleted even if it is accepted.
+    /// There will be a disconnect downlink scheduled for the device, but the results of this operation are ignored.
+    /// </param>
+    [HttpDelete("by-name/{name}")]
+    [Authorize(Policy = Policies.AdminOnly)]
+    [ProducesDeviceNotFound]
+    [ProducesUnauthorized]
+    [ProducesDeviceStateConflict]
+    public async Task<IActionResult> DeleteName(
+        string name,
+        [DefaultValue(false)] [FromQuery] bool force,
+        CancellationToken ct
+    ) => this.ToActionResult(await _service.DeleteAsync(name, force, ct));
 }
