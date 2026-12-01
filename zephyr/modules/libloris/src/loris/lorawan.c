@@ -6,11 +6,32 @@
 #include <zephyr/device.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/lorawan/lorawan.h>
+#include <zephyr/pm/policy.h>
 
 #include "loris/lorawan.h"
 #include "loris/nvs.h"
+#include "zephyr/pm/state.h"
 
 LOG_MODULE_REGISTER(loris_lw, LOG_LEVEL_DBG);
+
+#ifdef CONFIG_PM
+static void pm_lock_get() {
+  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
+  pm_policy_state_lock_get(PM_STATE_STANDBY, PM_ALL_SUBSTATES);
+  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
+  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
+  pm_policy_state_lock_get(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
+}
+
+static void pm_lock_put() {
+  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
+  pm_policy_state_lock_put(PM_STATE_STANDBY, PM_ALL_SUBSTATES);
+  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
+  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
+  pm_policy_state_lock_put(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
+}
+
+#endif
 
 static lr_lw_result_t join(
     const struct lorawan_join_config* cfg,
@@ -42,7 +63,13 @@ static lr_lw_result_t join(
   }
   LOG_INF("LoRaWAN started");
 
+#ifdef CONFIG_PM
+  pm_lock_get();
+#endif
   ret = lorawan_join(cfg);
+#ifdef CONFIG_PM
+  pm_lock_put();
+#endif
   if (ret < 0) {
     LOG_WRN("Joining failed: %d", ret);
     return LR_LW_ERR_JOIN_FAILED;
@@ -153,7 +180,13 @@ lr_lw_result_t lr_lw_send(
     enum lorawan_message_type type
 ) {
   LOG_DBG("Sending data of size %u", size);
+#ifdef CONFIG_PM
+  pm_lock_get();
+#endif
   int ret = lorawan_send(port, data, size, type);
+#ifdef CONFIG_PM
+  pm_lock_put();
+#endif
 
   if (ret == -EAGAIN || ret == -ECONNREFUSED) {
     LOG_WRN("Send failed, LoRaWAN duty cycle exceeded");
