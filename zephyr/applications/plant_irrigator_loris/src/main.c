@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Tomasz Gadziński
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #include "loris/lorawan.h"
 #include "loris/loris.h"
 #include "loris/models/capabilities.h"
