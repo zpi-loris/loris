@@ -3,6 +3,7 @@
 #include "loris/models/capabilities.h"
 #include "loris/models/function.h"
 #include "loris/models/report.h"
+#include "loris/nvs.h"
 
 #include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/buzzer.h>
@@ -30,16 +31,27 @@ static const uint32_t MOISTURE_SENSOR_WET_MV = 1000;
 static const uint64_t ENV_TEMP_W1_ROM_ID = 0x28cbdd83100000d0;
 static const uint64_t SOIL_TEMP_W1_ROM_ID = 0x28f41d8700783460;
 
+static const struct led_dt_spec info_led_red =
+    LED_DT_SPEC_GET(DT_ALIAS(info_led_red));
+static const struct led_dt_spec info_led_green =
+    LED_DT_SPEC_GET(DT_ALIAS(info_led_green));
+static const struct led_dt_spec info_led_blue =
+    LED_DT_SPEC_GET(DT_ALIAS(info_led_blue));
+static const struct led_dt_spec info_leds[3] = { info_led_red,
+                                                 info_led_green,
+                                                 info_led_blue };
+static const size_t n_info_leds = sizeof(info_leds) / sizeof(info_leds[0]);
+
 static const struct led_dt_spec fn_led_green =
     LED_DT_SPEC_GET(DT_ALIAS(fn_led_green));
 static const struct led_dt_spec fn_led_yellow =
     LED_DT_SPEC_GET(DT_ALIAS(fn_led_yellow));
 static const struct led_dt_spec fn_led_red =
     LED_DT_SPEC_GET(DT_ALIAS(fn_led_red));
-static const struct led_dt_spec leds[3] = { fn_led_green,
-                                            fn_led_yellow,
-                                            fn_led_red };
-static const size_t n_leds = sizeof(leds) / sizeof(leds[0]);
+static const struct led_dt_spec fn_leds[3] = { fn_led_green,
+                                               fn_led_yellow,
+                                               fn_led_red };
+static const size_t n_fn_leds = sizeof(fn_leds) / sizeof(fn_leds[0]);
 
 static const struct device* env_temp_sensor =
     DEVICE_DT_GET(DT_ALIAS(env_temp_sensor));
@@ -55,6 +67,15 @@ static struct adc_sequence moisture_sensor_adc_seq = {
 };
 
 static const struct device* buzzer = DEVICE_DT_GET(DT_ALIAS(buzzer));
+
+void set_info_led(int8_t r_perc, int8_t g_perc, int8_t b_perc) {
+  r_perc = CLAMP(r_perc, 0, 100);
+  g_perc = CLAMP(g_perc, 0, 100);
+  b_perc = CLAMP(b_perc, 0, 100);
+  led_set_brightness_dt(&info_led_red, r_perc);
+  led_set_brightness_dt(&info_led_green, g_perc);
+  led_set_brightness_dt(&info_led_blue, b_perc);
+}
 
 // NOTE: === REPORTS ===
 bool read_temp(const struct device* dev, struct sensor_value* out) {
@@ -221,10 +242,18 @@ static void w1_bind_rom(const struct device* dev, uint64_t rom_uint64) {
 bool setup_devices(void) {
   LOG_INF("Setting up devices");
 
-  LOG_INF("Setting up LEDs");
-  for (size_t i = 0; i < n_leds; i++) {
-    if (!led_is_ready_dt(&leds[i])) {
-      LOG_ERR("LED #%d is not ready!", i);
+  LOG_INF("Setting up FN LEDs");
+  for (size_t i = 0; i < n_fn_leds; i++) {
+    if (!led_is_ready_dt(&fn_leds[i])) {
+      LOG_ERR("FN LED #%d is not ready!", i);
+      return false;
+    }
+  }
+
+  LOG_INF("Setting up INFO LEDs");
+  for (size_t i = 0; i < n_info_leds; i++) {
+    if (!led_is_ready_dt(&info_leds[i])) {
+      LOG_ERR("INFO LED #%d is not ready!", i);
       return false;
     }
   }
@@ -287,6 +316,8 @@ int main() {
 
   setup_devices();
 
+  set_info_led(0, 0, 0);
+
   capabilities_t capabilities;
 
   capabilities_init(&capabilities, "plant-monitor", DEVICE_CLASS_A);
@@ -299,7 +330,7 @@ int main() {
       SENSOR_SEMANTICS_TEMPERATURE,
       "C",
       &report_env_temp,
-      10
+      120
   );
 
   capabilities_add_sensor(
@@ -311,7 +342,7 @@ int main() {
       SENSOR_SEMANTICS_TEMPERATURE,
       "C",
       &report_soil_temp,
-      10
+      60
   );
 
   capabilities_add_sensor(
@@ -323,7 +354,7 @@ int main() {
       SENSOR_SEMANTICS_MOISTURE,
       "%",
       &report_moisture,
-      15
+      90
   );
 
   capabilities_add_function(
