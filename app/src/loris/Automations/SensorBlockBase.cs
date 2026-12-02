@@ -14,7 +14,7 @@ public abstract record SensorBlockBase : DeviceBlockBase, ISensorBlock
     private bool _cached = false;
 
     public async Task<Sensor?> GetSensorAsync(
-        IDbContextFactory<LorisDbContext> ctxFactory,
+        LorisDbContext ctx,
         CancellationToken cancellationToken
     )
     {
@@ -23,15 +23,13 @@ public abstract record SensorBlockBase : DeviceBlockBase, ISensorBlock
             return _sensor;
         }
 
-        var device = await GetDeviceAsync(ctxFactory, cancellationToken);
+        var device = await GetDeviceAsync(ctx, cancellationToken);
 
         if (device is null)
         {
             _cached = true;
             return null;
         }
-
-        using var ctx = await ctxFactory.CreateDbContextAsync(cancellationToken);
 
         _sensor = await ctx.Sensors.SingleOrDefaultAsync(
             s => s.DeviceId == device.DeviceId && s.Name == SensorName,

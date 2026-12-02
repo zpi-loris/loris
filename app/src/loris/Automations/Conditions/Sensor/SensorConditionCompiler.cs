@@ -26,6 +26,7 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
     )
     {
         var errors = new List<BlockError>();
+        using var ctx = await _ctxFactory.CreateDbContextAsync(cancellationToken);
 
         if (
             !(
@@ -56,7 +57,7 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
             );
         }
 
-        var device = await dto.GetDeviceAsync(_ctxFactory, cancellationToken);
+        var device = await dto.GetDeviceAsync(ctx, cancellationToken);
         if (device is null)
         {
             errors.Add(
@@ -69,7 +70,7 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
             return errors;
         }
 
-        var sensor = await dto.GetSensorAsync(_ctxFactory, cancellationToken);
+        var sensor = await dto.GetSensorAsync(ctx, cancellationToken);
         if (sensor is null)
         {
             errors.Add(

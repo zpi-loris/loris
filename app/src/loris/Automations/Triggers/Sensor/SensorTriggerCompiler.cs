@@ -38,6 +38,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
     )
     {
         var errors = new List<BlockError>();
+        using var ctx = await _ctxFactory.CreateDbContextAsync(cancellationToken);
 
         if (
             !(
@@ -74,7 +75,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             );
         }
 
-        var device = await dto.GetDeviceAsync(_ctxFactory, cancellationToken);
+        var device = await dto.GetDeviceAsync(ctx, cancellationToken);
         if (device is null)
         {
             errors.Add(
@@ -87,7 +88,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return errors;
         }
 
-        var sensor = await dto.GetSensorAsync(_ctxFactory, cancellationToken);
+        var sensor = await dto.GetSensorAsync(ctx, cancellationToken);
         if (sensor is null)
         {
             errors.Add(
@@ -166,7 +167,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             );
         }
 
-        if (!IsValidValue(sensor, dto.Crossed))
+        if (!IsValueMatching(sensor, dto.Crossed))
         {
             errors.Add(
                 new BlockError(
@@ -230,7 +231,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
 
     private static BlockValidationResult ValidateOnValue(Models.Sensor sensor, SensorTriggerDto dto)
     {
-        if (!IsValidValue(sensor, dto.Value))
+        if (!IsValueMatching(sensor, dto.Value))
         {
             return BlockValidationResult.Failure([
                 new BlockError(

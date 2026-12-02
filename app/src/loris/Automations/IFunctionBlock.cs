@@ -12,7 +12,7 @@ public interface IFunctionBlock : IDeviceBlock
     public string FunctionName { get; init; }
 
     public Task<Function?> GetFunctionAsync(
-        IDbContextFactory<LorisDbContext> ctxFactory,
+        LorisDbContext ctx,
         CancellationToken cancellationToken
     );
 }

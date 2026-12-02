@@ -15,8 +15,5 @@ public interface IDeviceBlock
 {
     public string DeviceFriendlyName { get; init; }
 
-    public Task<Device?> GetDeviceAsync(
-        IDbContextFactory<LorisDbContext> ctxFactory,
-        CancellationToken cancellationToken
-    );
+    public Task<Device?> GetDeviceAsync(LorisDbContext ctx, CancellationToken cancellationToken);
 }

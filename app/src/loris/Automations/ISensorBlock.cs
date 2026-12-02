@@ -11,8 +11,5 @@ public interface ISensorBlock : IDeviceBlock
 {
     public string SensorName { get; init; }
 
-    public Task<Sensor?> GetSensorAsync(
-        IDbContextFactory<LorisDbContext> ctxFactory,
-        CancellationToken cancellationToken
-    );
+    public Task<Sensor?> GetSensorAsync(LorisDbContext ctx, CancellationToken cancellationToken);
 }

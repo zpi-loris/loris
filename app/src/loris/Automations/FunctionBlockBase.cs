@@ -14,7 +14,7 @@ public abstract record FunctionBlockBase : DeviceBlockBase, IFunctionBlock
     private bool _cached = false;
 
     public async Task<Function?> GetFunctionAsync(
-        IDbContextFactory<LorisDbContext> ctxFactory,
+        LorisDbContext ctx,
         CancellationToken cancellationToken
     )
     {
@@ -23,15 +23,13 @@ public abstract record FunctionBlockBase : DeviceBlockBase, IFunctionBlock
             return _function;
         }
 
-        var device = await GetDeviceAsync(ctxFactory, cancellationToken);
+        var device = await GetDeviceAsync(ctx, cancellationToken);
 
         if (device is null)
         {
             _cached = true;
             return null;
         }
-
-        using var ctx = await ctxFactory.CreateDbContextAsync(cancellationToken);
 
         _function = await ctx.Functions.SingleOrDefaultAsync(
             s => s.DeviceId == device.DeviceId && s.Name == FunctionName,

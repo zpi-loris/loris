@@ -14,7 +14,7 @@ public abstract record DeviceBlockBase : IDeviceBlock
     private bool _cached = false;
 
     public async Task<Device?> GetDeviceAsync(
-        IDbContextFactory<LorisDbContext> ctxFactory,
+        LorisDbContext ctx,
         CancellationToken cancellationToken
     )
     {
@@ -22,8 +22,6 @@ public abstract record DeviceBlockBase : IDeviceBlock
         {
             return _device;
         }
-
-        using var ctx = await ctxFactory.CreateDbContextAsync(cancellationToken);
 
         _device = await ctx
             .Devices.Where(d => d.DeviceStatus == DeviceStatus.ACTIVE)

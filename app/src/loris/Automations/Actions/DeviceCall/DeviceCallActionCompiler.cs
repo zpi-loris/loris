@@ -26,10 +26,7 @@ public class DeviceCallActionCompiler(
     {
         using var ctx = await _ctxFactory.CreateDbContextAsync(cancellationToken);
 
-        var device = await ctx
-            .Devices.Where(d => d.DeviceStatus == DeviceStatus.ACTIVE)
-            .SingleOrDefaultAsync(d => d.FriendlyName == dto.DeviceFriendlyName, cancellationToken);
-
+        var device = await dto.GetDeviceAsync(ctx, cancellationToken);
         if (device is null)
         {
             return BlockValidationResult.Failure([
@@ -41,11 +38,7 @@ public class DeviceCallActionCompiler(
             ]);
         }
 
-        var function = await ctx.Functions.SingleOrDefaultAsync(
-            f => f.DeviceId == device.DeviceId && f.Name == dto.FunctionName,
-            cancellationToken
-        );
-
+        var function = await dto.GetFunctionAsync(ctx, cancellationToken);
         if (function is null)
         {
             return BlockValidationResult.Failure([

@@ -4,7 +4,7 @@ namespace Loris.Automations.Helpers;
 
 public static class Sensor
 {
-    public static bool IsValidValue(Models.Sensor sensor, object? value) =>
+    public static bool IsValueMatching(Models.Sensor sensor, object? value) =>
         (sensor.ValueType, value) switch
         {
             (SensorValueType.Float, float) => true,
