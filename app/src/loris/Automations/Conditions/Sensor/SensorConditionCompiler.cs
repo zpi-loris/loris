@@ -1,7 +1,7 @@
 using Loris.Data;
-using Loris.Models;
 using Loris.Protocol;
 using Microsoft.EntityFrameworkCore;
+using static Loris.Automations.Helpers.Sensor;
 
 namespace Loris.Automations.Conditions.Sensor;
 
@@ -11,132 +11,75 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
     private readonly IDbContextFactory<LorisDbContext> _ctxFactory = ctxFactory;
 
     private const string SENSOR = "Sensor";
+    private const string SENSOR_CONDITION_TYPE = "ConditionType";
+
+    private enum ConditionType
+    {
+        StateIs,
+        StateNot,
+        StateWithLimit,
+    }
 
     protected override async Task<BlockValidationResult> ValidateAsync(
         SensorConditionDto dto,
         CancellationToken cancellationToken
     )
     {
-        using var ctx = await _ctxFactory.CreateDbContextAsync(cancellationToken);
-
-        var device = await ctx
-            .Devices.Where(d => d.DeviceStatus == DeviceStatus.ACTIVE)
-            .SingleOrDefaultAsync(d => d.FriendlyName == dto.DeviceFriendlyName, cancellationToken);
-
-        if (device is null)
-        {
-            return BlockValidationResult.Failure([
-                new BlockError(
-                    nameof(dto.DeviceFriendlyName),
-                    dto.DeviceFriendlyName,
-                    "There is no device with given Friendly Name"
-                ),
-            ]);
-        }
-
-        var sensor = await ctx.Sensors.SingleOrDefaultAsync(
-            s => s.DeviceId == device.DeviceId && s.Name == dto.SensorName,
-            cancellationToken
-        );
-
-        if (sensor is null)
-        {
-            return BlockValidationResult.Failure([
-                new BlockError(
-                    nameof(dto.SensorName),
-                    dto.SensorName,
-                    $"[{dto.DeviceFriendlyName}] device does not have sensor called [{dto.SensorName}]"
-                ),
-            ]);
-        }
-
-        // We should only allow one from {Is, Above, Below}
-        return (dto.Is, dto.Above, dto.Below) switch
-        {
-            (null, null, null) => SingleValueFailure(),
-            (_, null, null) => ValidateIs(dto.Is, sensor),
-            (null, _, null) => ValidateAboveOrBelow(nameof(dto.Above), dto.Above, sensor),
-            (null, null, _) => ValidateAboveOrBelow(nameof(dto.Below), dto.Below, sensor),
-            _ => SingleValueFailure(),
-        };
-    }
-
-    private static BlockValidationResult SingleValueFailure() =>
-        BlockValidationResult.Failure([
-            new BlockError(
-                "{"
-                    + nameof(SensorConditionDto.Is)
-                    + ","
-                    + nameof(SensorConditionDto.Above)
-                    + ","
-                    + nameof(SensorConditionDto.Below)
-                    + "}",
-                "",
-                $"You must specify exactly one from: {nameof(SensorConditionDto.Is)} or {nameof(SensorConditionDto.Above)} or {nameof(SensorConditionDto.Below)}"
-            ),
-        ]);
-
-    private static BlockValidationResult ValidateIs(object value, Models.Sensor sensor)
-    {
-        var lookup = new Dictionary<string, object> { { SENSOR, sensor } };
-
-        return (sensor.ValueType, value) switch
-        {
-
-            (SensorValueType.Float, float)
-            or // or
-            (SensorValueType.Float, int)
-            or // or
-            (SensorValueType.Int, int)
-            or // or
-            (SensorValueType.Bool, bool)
-            or // or
-            (SensorValueType.Text, string) => lookup,
-            _ => BlockValidationResult.Failure([
-                new BlockError(
-                    nameof(SensorConditionDto.Is),
-                    value.ToString() ?? "",
-                    $"You must specify value of type: {sensor.ValueType} for sensor: {sensor.Name}"
-                ),
-            ]),
-        };
-    }
-
-    private static BlockValidationResult ValidateAboveOrBelow(
-        string field,
-        object value,
-        Models.Sensor sensor
-    )
-    {
         var errors = new List<BlockError>();
 
-        if (sensor.ValueType != SensorValueType.Float && sensor.ValueType != SensorValueType.Int)
+        if (
+            !(
+                dto.Is is not null // sensor is
+                ^ dto.Not is not null // sensor is not
+                ^ (dto.Below is not null || dto.Above is not null) // sensor below and/or above
+            )
+        )
         {
             errors.Add(
                 new BlockError(
-                    field,
-                    value.ToString() ?? "",
-                    $"You can only use numeric sensors for {field} value"
+                    "",
+                    "",
+                    $"You need to choose between {
+                        string.Join(
+                            ",",
+                            nameof(dto.Is),
+                            nameof(dto.Not),
+                            nameof(dto.Above),
+                            nameof(dto.Below))
+                    } or a composition of {
+                        string.Join(
+                            ",",
+                            nameof(dto.Above),
+                            nameof(dto.Below))
+                    } or none specified"
                 )
             );
         }
 
-        switch (sensor.ValueType, value)
+        var device = await dto.GetDeviceAsync(_ctxFactory, cancellationToken);
+        if (device is null)
         {
-            case (SensorValueType.Float, float):
-            case (SensorValueType.Float, int):
-            case (SensorValueType.Int, int):
-                // these are only valid
-                break;
-            default:
-                errors.Add(
-                    new BlockError(
-                        field,
-                        value.ToString() ?? "",
-                        $"You must specify value of type: {sensor.ValueType} for sensor: {sensor.Name}"
-                    )
-                );
-                break;
+            errors.Add(
+                new BlockError(
+                    nameof(dto.DeviceFriendlyName),
+                    dto.DeviceFriendlyName,
+                    "There is no device with given Friendly Name"
+                )
+            );
+            return errors;
+        }
+
+        var sensor = await dto.GetSensorAsync(_ctxFactory, cancellationToken);
+        if (sensor is null)
+        {
+            errors.Add(
+                new BlockError(
+                    nameof(dto.SensorName),
+                    dto.SensorName,
+                    $"[{dto.DeviceFriendlyName}] device does not have sensor called [{dto.SensorName}]"
+                )
+            );
+            return errors;
         }
 
         if (errors.Count > 0)
@@ -144,7 +87,109 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
             return errors;
         }
 
-        return new Dictionary<string, object> { { SENSOR, sensor } };
+        if (dto.Is is not null)
+            return ValidateIs(sensor, dto);
+
+        if (dto.Not is not null)
+            return ValidateNot(sensor, dto);
+
+        if (dto.Above is not null || dto.Below is not null)
+            return ValidateWithLimit(sensor, dto);
+
+        // this should not happen
+        throw new InvalidOperationException("Invalid sensor condition configuration");
+    }
+
+    private static BlockValidationResult ValidateIs(Models.Sensor sensor, SensorConditionDto dto)
+    {
+        if (IsValueMatching(sensor, dto.Is))
+        {
+            return BlockValidationResult.Success(
+                new Dictionary<string, object>
+                {
+                    { SENSOR, sensor },
+                    { SENSOR_CONDITION_TYPE, ConditionType.StateIs },
+                }
+            );
+        }
+        else
+        {
+            return BlockValidationResult.Failure([
+                new BlockError(
+                    nameof(dto.Is),
+                    dto.Is?.ToString() ?? "",
+                    $"You must specify value of type: {sensor.ValueType} for sensor: {sensor.Name}"
+                ),
+            ]);
+        }
+    }
+
+    private static BlockValidationResult ValidateNot(Models.Sensor sensor, SensorConditionDto dto)
+    {
+        if (IsValueMatching(sensor, dto.Not))
+        {
+            return BlockValidationResult.Success(
+                new Dictionary<string, object>
+                {
+                    { SENSOR, sensor },
+                    { SENSOR_CONDITION_TYPE, ConditionType.StateNot },
+                }
+            );
+        }
+        else
+        {
+            return BlockValidationResult.Failure([
+                new BlockError(
+                    nameof(dto.Not),
+                    dto.Not?.ToString() ?? "",
+                    $"You must specify value of type: {sensor.ValueType} for sensor: {sensor.Name}"
+                ),
+            ]);
+        }
+    }
+
+    // TODO: extract common validation logic for above/below between
+    // sensor condition and sensor trigger
+    private static BlockValidationResult ValidateWithLimit(
+        Models.Sensor sensor,
+        SensorConditionDto dto
+    )
+    {
+        var errors = new List<BlockError>();
+        if (!IsNumeric(sensor))
+        {
+            errors.Add(
+                new BlockError(
+                    nameof(dto.SensorName),
+                    dto.SensorName,
+                    $"Sensor of type {sensor.ValueType} does not support below/above limiting"
+                )
+            );
+        }
+
+        if (!IsValidInterval(sensor, dto.Below, dto.Above))
+        {
+            errors.Add(
+                new BlockError(
+                    "{" + nameof(dto.Above) + "," + nameof(dto.Below) + "}",
+                    "",
+                    $"{nameof(dto.Above)} must be lower than {nameof(dto.Below)}"
+                )
+            );
+        }
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        return BlockValidationResult.Success(
+            new Dictionary<string, object>
+            {
+                { SENSOR, sensor },
+                { SENSOR_CONDITION_TYPE, ConditionType.StateWithLimit },
+            }
+        );
     }
 
     protected override Func<IStateCache, bool> Compile(
@@ -153,64 +198,155 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
     )
     {
         var sensor = lookup!.Get<Models.Sensor>(SENSOR);
+        var conditionType = lookup!.Get<ConditionType>(SENSOR_CONDITION_TYPE);
 
-        return (dto.Is, dto.Above, dto.Below) switch
+        return conditionType switch
         {
-            (null, null, null) => throw new InvalidOperationException(
-                $"Compile called with invalid dto: {dto}"
-            ),
-            (_, null, null) => (state) =>
-                CheckState(state, sensor.SensorId, sensor.ValueType, dto.Is),
-            (null, _, null) => (state) =>
-                CheckThreshold(state, sensor.SensorId, sensor.ValueType, dto.Above, above: true),
-            (null, null, _) => (state) =>
-                CheckThreshold(state, sensor.SensorId, sensor.ValueType, dto.Below, above: false),
-            _ => throw new InvalidOperationException($"Compile called with invalid dto: {dto}"),
+            ConditionType.StateIs => CompileIs(sensor, dto),
+            ConditionType.StateNot => CompileNot(sensor, dto),
+            ConditionType.StateWithLimit => CompileWithLimit(sensor, dto),
+            _ => throw new NotImplementedException(),
         };
     }
 
-    private static bool CheckState(
-        IStateCache state,
-        Guid sensorId,
-        SensorValueType type,
-        object value
-    )
-    {
-        if (state.TryGetSensorLastReading(sensorId, out var reading))
+    private static Func<IStateCache, bool> CompileIs(
+        Models.Sensor sensor,
+        SensorConditionDto dto
+    ) =>
+        sensor.ValueType switch
         {
-            return type switch
-            {
-                SensorValueType.Float => reading.FloatValue == Convert.ToSingle(value),
-                SensorValueType.Int => reading.IntValue == (int)value,
-                SensorValueType.Bool => reading.BoolValue == (bool)value,
-                SensorValueType.Text => reading.StringValue == (string)value,
-                _ => false,
-            };
-        }
-        return false;
-    }
+            SensorValueType.Float => IsCondition(sensor.SensorId, Convert.ToSingle(dto.Is)),
+            SensorValueType.Int => IsCondition(sensor.SensorId, (int)dto.Is!),
+            SensorValueType.Bool => IsCondition(sensor.SensorId, (bool)dto.Is!),
+            SensorValueType.Text => IsCondition(sensor.SensorId, (string)dto.Is!),
+            _ => static (_) => false,
+        };
 
-    private static bool CheckThreshold(
-        IStateCache state,
-        Guid sensorId,
-        SensorValueType type,
-        object value,
-        bool above
-    )
-    {
-        if (state.TryGetSensorLastReading(sensorId, out var reading))
+    private static Func<IStateCache, bool> CompileNot(
+        Models.Sensor sensor,
+        SensorConditionDto dto
+    ) =>
+        sensor.ValueType switch
         {
-            return type switch
-            {
-                SensorValueType.Float => above
-                    ? Convert.ToSingle(value) > reading.FloatValue
-                    : Convert.ToSingle(value) < reading.FloatValue,
-                SensorValueType.Int => above
-                    ? (int)value > reading.IntValue
-                    : (int)value < reading.IntValue,
-                _ => false,
-            };
-        }
-        return false;
-    }
+            SensorValueType.Float => NotCondition(sensor.SensorId, Convert.ToSingle(dto.Not)),
+            SensorValueType.Int => NotCondition(sensor.SensorId, (int)dto.Not!),
+            SensorValueType.Bool => NotCondition(sensor.SensorId, (bool)dto.Not!),
+            SensorValueType.Text => NotCondition(sensor.SensorId, (string)dto.Not!),
+            _ => static (_) => false,
+        };
+
+    private static Func<IStateCache, bool> IsCondition(Guid sensorId, float value) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.FloatValue == value;
+
+    private static Func<IStateCache, bool> IsCondition(Guid sensorId, int value) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.IntValue == value;
+
+    private static Func<IStateCache, bool> IsCondition(Guid sensorId, bool value) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.BoolValue == value;
+
+    private static Func<IStateCache, bool> IsCondition(Guid sensorId, string value) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.StringValue == value;
+
+    private static Func<IStateCache, bool> NotCondition(Guid sensorId, float value) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.FloatValue != value;
+
+    private static Func<IStateCache, bool> NotCondition(Guid sensorId, int value) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.IntValue != value;
+
+    private static Func<IStateCache, bool> NotCondition(Guid sensorId, bool value) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.BoolValue != value;
+
+    private static Func<IStateCache, bool> NotCondition(Guid sensorId, string value) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.StringValue != value;
+
+    private static Func<IStateCache, bool> CompileWithLimit(
+        Models.Sensor sensor,
+        SensorConditionDto dto
+    ) =>
+        (sensor.ValueType, dto.Above, dto.Below) switch
+        {
+            (SensorValueType.Float, { } above, { } below) => LimitAboveBelowCondition(
+                sensor.SensorId,
+                Convert.ToSingle(above),
+                Convert.ToSingle(below)
+            ),
+            (SensorValueType.Float, { } above, null) => LimitAboveCondition(
+                sensor.SensorId,
+                Convert.ToSingle(above)
+            ),
+            (SensorValueType.Float, null, { } below) => LimitBelowCondition(
+                sensor.SensorId,
+                Convert.ToSingle(below)
+            ),
+            (SensorValueType.Int, { } above, { } below) => LimitAboveBelowCondition(
+                sensor.SensorId,
+                (int)above,
+                (int)below
+            ),
+            (SensorValueType.Int, { } above, null) => LimitAboveCondition(
+                sensor.SensorId,
+                (int)above
+            ),
+            (SensorValueType.Int, null, { } below) => LimitBelowCondition(
+                sensor.SensorId,
+                (int)below
+            ),
+            _ => static (_) => false,
+        };
+
+    private static Func<IStateCache, bool> LimitAboveBelowCondition(
+        Guid sensorId,
+        float above,
+        float below
+    ) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.FloatValue >= above
+            && reading.FloatValue < below;
+
+    private static Func<IStateCache, bool> LimitAboveCondition(Guid sensorId, float above) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.FloatValue >= above;
+
+    private static Func<IStateCache, bool> LimitBelowCondition(Guid sensorId, float below) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.FloatValue < below;
+
+    private static Func<IStateCache, bool> LimitAboveBelowCondition(
+        Guid sensorId,
+        int above,
+        int below
+    ) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.IntValue >= above
+            && reading.IntValue < below;
+
+    private static Func<IStateCache, bool> LimitAboveCondition(Guid sensorId, int above) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.IntValue >= above;
+
+    private static Func<IStateCache, bool> LimitBelowCondition(Guid sensorId, int below) =>
+        (stateCache) =>
+            stateCache.TryGetSensorLastReading(sensorId, out var reading)
+            && reading.IntValue < below;
 }

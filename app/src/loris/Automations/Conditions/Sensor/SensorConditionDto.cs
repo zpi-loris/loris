@@ -8,6 +8,9 @@ public record SensorConditionDto : SensorBlockBase, IConditionDto
     [JsonOneOfTypes(typeof(bool), typeof(int), typeof(float), typeof(string))]
     public object? Is { get; init; }
 
+    [JsonOneOfTypes(typeof(bool), typeof(int), typeof(float), typeof(string))]
+    public object? Not { get; init; }
+
     [JsonOneOfTypes(typeof(int), typeof(float))]
     public object? Above { get; init; }
 
