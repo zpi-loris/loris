@@ -3,6 +3,7 @@ using Loris.Events;
 using Loris.Messages.Event;
 using Loris.Protocol;
 using Microsoft.EntityFrameworkCore;
+using static Loris.Automations.Helpers.Sensor;
 
 namespace Loris.Automations.Triggers.Sensor;
 
@@ -100,22 +101,16 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
         }
 
         if (errors.Count > 0)
-        {
             return errors;
-        }
 
         if (dto.Crossed is not null)
-        {
             return ValidateOnCrossed(sensor, dto);
-        }
+
         if (dto.Value is not null)
-        {
             return ValidateOnValue(sensor, dto);
-        }
+
         if (dto.Above is not null || dto.Below is not null)
-        {
             return ValidateOnNewWithLimit(sensor, dto);
-        }
 
         // no value specified - on new Value
         return BlockValidationResult.Success(
@@ -158,40 +153,33 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
         SensorTriggerDto dto
     )
     {
-        var isSupported = sensor.ValueType switch
-        {
-            SensorValueType.Float => true,
-            SensorValueType.Int => true,
-            _ => false,
-        };
+        var errors = new List<BlockError>();
 
-        if (!isSupported)
+        if (!IsNumeric(sensor))
         {
-            return BlockValidationResult.Failure([
+            errors.Add(
                 new BlockError(
                     nameof(dto.SensorName),
                     dto.SensorName,
                     $"Sensor of type {sensor.ValueType} does not support threshold crossing"
-                ),
-            ]);
+                )
+            );
         }
 
-        var isValidValue = (sensor.ValueType, dto.Crossed) switch
+        if (!IsValidValue(sensor, dto.Crossed))
         {
-            (SensorValueType.Float, _) => true,
-            (SensorValueType.Int, int) => true,
-            _ => false,
-        };
-
-        if (!isValidValue)
-        {
-            return BlockValidationResult.Failure([
+            errors.Add(
                 new BlockError(
                     nameof(dto.Crossed),
                     dto.Crossed?.ToString() ?? "",
                     $"Sensor accepts values of type: {sensor.ValueType}"
-                ),
-            ]);
+                )
+            );
+        }
+
+        if (errors.Count > 0)
+        {
+            return errors;
         }
 
         return BlockValidationResult.Success(
@@ -218,9 +206,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: { } prev, Current: var curr })
-            {
                 return false;
-            }
 
             return topBottom
                 ? prev.FloatVal >= threshold && curr.FloatVal < threshold
@@ -231,9 +217,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: { } prev, Current: var curr })
-            {
                 return false;
-            }
 
             return topBottom
                 ? prev.IntVal >= threshold && curr.IntVal < threshold
@@ -246,17 +230,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
 
     private static BlockValidationResult ValidateOnValue(Models.Sensor sensor, SensorTriggerDto dto)
     {
-        var isValidValue = (sensor.ValueType, dto.Value) switch
-        {
-            (SensorValueType.Float, float) => true,
-            (SensorValueType.Float, int) => true,
-            (SensorValueType.Int, int) => true,
-            (SensorValueType.Bool, bool) => true,
-            (SensorValueType.Text, string) => true,
-            _ => false,
-        };
-
-        if (!isValidValue)
+        if (!IsValidValue(sensor, dto.Value))
         {
             return BlockValidationResult.Failure([
                 new BlockError(
@@ -351,14 +325,8 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
     )
     {
         var errors = new List<BlockError>();
-        var isSupported = sensor.ValueType switch
-        {
-            SensorValueType.Float => true,
-            SensorValueType.Int => true,
-            _ => false,
-        };
 
-        if (!isSupported)
+        if (!IsNumeric(sensor))
         {
             errors.Add(
                 new BlockError(
@@ -369,11 +337,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             );
         }
 
-        if (
-            dto.Above is not null
-            && dto.Below is not null
-            && Convert.ToSingle(dto.Above) >= Convert.ToSingle(dto.Below)
-        )
+        if (!IsValidInterval(sensor, dto.Below, dto.Above))
         {
             errors.Add(
                 new BlockError(
