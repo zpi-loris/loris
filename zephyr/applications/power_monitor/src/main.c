@@ -77,10 +77,6 @@ int main(void) {
       LOG_WRN("Failed to read power: errno=%d", rc);
     }
 
-    if (ctr == 5) {
-      spin();
-    }
-
     printk(
         "%llu,%lld,%f,%f,%f,%f\n",
         ctr,
