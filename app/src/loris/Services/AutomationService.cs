@@ -57,7 +57,7 @@ public sealed class AutomationService(
 
     public async Task<IReadOnlyList<AutomationError>> ApplyAsync(
         IReadOnlyList<AutomationDto> rules,
-        bool force = false,
+        bool startup = false,
         CancellationToken cancellationToken = default
     )
     {
@@ -69,22 +69,27 @@ public sealed class AutomationService(
             )
             .ToList();
 
-        if (errors.Count > 0 && !force)
+        if (errors.Count > 0)
         {
             return errors;
         }
-        else if (errors.Count > 0)
-        {
-            // force is true,
-            // we want to apply valid rules only
-            FilterOutErrors(ref rules, ref validationResults, errors);
-        }
 
-        // saving is implemented using a transaction. If a cancellation
-        // is requested anytime during the method call, the rules are not replaced.
-        // The dbContext should throw itself, but just to be sure I will throw (if cancelled)
-        // again so the automations are not replaced in the runtime if the cancellation is requested
-        await SaveToDiskAsync(rules, cancellationToken);
+        if (!startup)
+        {
+            using var transaction = await _ctx.Database.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                var deleted = await _ctx.Automations.ExecuteDeleteAsync(cancellationToken);
+                await SaveAsync(rules, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                _logger.RulesReplacementSucceeded(deleted, rules.Count);
+            }
+            catch (Exception ex)
+            {
+                _logger.RulesReplacementFailed(ex);
+                throw;
+            }
+        }
 
         // compile and apply rules
         var automations = Compile(rules, validationResults);
@@ -95,6 +100,10 @@ public sealed class AutomationService(
         return [];
     }
 
+    [Obsolete(
+        @"This method is left for future reference,
+        but is not used in the current implementation."
+    )]
     private static void FilterOutErrors(
         ref IReadOnlyList<AutomationDto> rules,
         ref List<AutomationValidationResult> validationResults,
@@ -274,21 +283,35 @@ public sealed class AutomationService(
 
         try
         {
-            // delete all rows from the table
             _ctx.Automations.RemoveRange(_ctx.Automations);
 
-            // serialize and track all the new rules
-            var automationModels = rules.Select(rule => new Automation
+            var automations = new List<Automation>();
+            foreach (var rule in rules)
             {
-                Name = rule.Name,
-                AutomationId = rule.Id,
-                Triggers = JsonSerializer.Serialize(rule.Triggers, _jsonOptions),
-                Conditions = JsonSerializer.Serialize(rule.Conditions, _jsonOptions),
-                Actions = JsonSerializer.Serialize(rule.Actions, _jsonOptions),
-            });
-            _ctx.Automations.AddRange(automationModels);
-            await _ctx.SaveChangesAsync(cancellationToken);
+                var automation = new Automation
+                {
+                    Name = rule.Name,
+                    AutomationId = rule.Id,
+                    Triggers = JsonSerializer.Serialize(rule.Triggers, _jsonOptions),
+                    Conditions = JsonSerializer.Serialize(rule.Conditions, _jsonOptions),
+                    Actions = JsonSerializer.Serialize(rule.Actions, _jsonOptions),
+                };
+                foreach (var trigger in rule.Triggers)
+                {
+                    await AttachDeviceReferences(trigger, automation, cancellationToken);
+                }
+                foreach (var condition in rule.Conditions)
+                {
+                    await AttachDeviceReferences(condition, automation, cancellationToken);
+                }
+                foreach (var action in rule.Actions)
+                {
+                    await AttachDeviceReferences(action, automation, cancellationToken);
+                }
+            }
 
+            _ctx.Automations.AddRange(automations);
+            await _ctx.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception ex)
@@ -298,8 +321,93 @@ public sealed class AutomationService(
             // throw for the sake of the request
             throw;
         }
+    }
 
-        _logger.RulesReplacementSucceeded(deleted, rules.Count);
+    private async Task SaveAsync(
+        IReadOnlyList<AutomationDto> rules,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var automations = new List<Automation>();
+        foreach (var rule in rules)
+        {
+            var automation = new Automation
+            {
+                Name = rule.Name,
+                AutomationId = rule.Id,
+                Triggers = JsonSerializer.Serialize(rule.Triggers, _jsonOptions),
+                Conditions = JsonSerializer.Serialize(rule.Conditions, _jsonOptions),
+                Actions = JsonSerializer.Serialize(rule.Actions, _jsonOptions),
+            };
+            automations.Add(automation);
+            foreach (var trigger in rule.Triggers)
+            {
+                await AttachDeviceReferences(trigger, automation, cancellationToken);
+            }
+            foreach (var condition in rule.Conditions)
+            {
+                await AttachDeviceReferences(condition, automation, cancellationToken);
+            }
+            foreach (var action in rule.Actions)
+            {
+                await AttachDeviceReferences(action, automation, cancellationToken);
+            }
+        }
+
+        _ctx.Automations.AddRange(automations);
+        await _ctx.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task AttachDeviceReferences(
+        IAutomationBlock block,
+        Automation automation,
+        CancellationToken cancellationToken
+    )
+    {
+        if (block is ISensorBlock sensorBlock)
+        {
+            var sensor =
+                await sensorBlock.GetSensorAsync(_ctx, cancellationToken)
+                ?? throw new InvalidOperationException(
+                    $"Automation {automation.AutomationId} references sensor, but the {nameof(ISensorBlock)}.{nameof(ISensorBlock.GetSensorAsync)} returns null"
+                );
+            var trackedSensor = _ctx
+                .ChangeTracker.Entries<Sensor>()
+                .FirstOrDefault(e => e.Entity.SensorId == sensor.SensorId)
+                ?.Entity;
+            if (trackedSensor is not null)
+            {
+                automation.Sensors.Add(trackedSensor);
+            }
+            else
+            {
+                var stub = new Sensor { SensorId = sensor.SensorId };
+                _ctx.Attach(stub);
+                automation.Sensors.Add(stub);
+            }
+        }
+        if (block is IFunctionBlock functionBlock)
+        {
+            var function =
+                await functionBlock.GetFunctionAsync(_ctx, cancellationToken)
+                ?? throw new InvalidOperationException(
+                    $"Automation {automation.AutomationId} references function, but the {nameof(IFunctionBlock)}.{nameof(IFunctionBlock.GetFunctionAsync)} returns null"
+                );
+            var trackedFunction = _ctx
+                .ChangeTracker.Entries<Function>()
+                .FirstOrDefault(e => e.Entity.FunctionId == function.FunctionId)
+                ?.Entity;
+            if (trackedFunction is not null)
+            {
+                automation.Functions.Add(trackedFunction);
+            }
+            else
+            {
+                var stub = new Function { FunctionId = function.FunctionId };
+                _ctx.Attach(stub);
+                automation.Functions.Add(stub);
+            }
+        }
     }
 
     // ========================================================================

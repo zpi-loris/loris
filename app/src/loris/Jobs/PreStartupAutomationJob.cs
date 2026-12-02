@@ -23,6 +23,7 @@ public class PreStartupAutomationJob(
     private readonly ILogger<PreStartupAutomationJob> _logger = logger;
     private readonly JsonSerializerOptions _jsonOptions = jsonOptions.Value.JsonSerializerOptions;
 
+    // BUG: THIS HAS SOME BUGS
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         _logger.JobStarted(nameof(PreStartupAutomationJob));
@@ -36,7 +37,7 @@ public class PreStartupAutomationJob(
         var dtos = automations.Select(a => AutomationDto.FromModel(a, _jsonOptions)).ToList();
 
         // we want to force the application of the rules, and log the errors if any
-        var errors = await service.ApplyAsync(dtos, force: true, cancellationToken);
+        var errors = await service.ApplyAsync(dtos, startup: true, cancellationToken);
         if (errors.Count > 0)
         {
             _logger.AutomationErrors(errors.Count, errors);

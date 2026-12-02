@@ -39,6 +39,9 @@ public partial class Sensor
     [JsonIgnore]
     public ICollection<SensorReading> SensorReadings { get; } = [];
 
+    [JsonIgnore]
+    public ICollection<Automation> Automations { get; } = [];
+
     //
     // Proto helpers
     //

@@ -11,4 +11,12 @@ public class Automation
     public string Conditions { get; set; } = null!;
 
     public string Actions { get; set; } = null!;
+
+    //
+    // REFERENCES
+    //
+
+    public ICollection<Function> Functions { get; } = [];
+
+    public ICollection<Sensor> Sensors { get; } = [];
 }

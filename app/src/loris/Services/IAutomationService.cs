@@ -16,19 +16,14 @@ public interface IAutomationService
     /// <param name="rules">
     /// The list of automation rules (DTO) to be applied.
     /// </param>
-    /// <param name="force">
-    /// A boolean flag indicating whether to force the application of the rules,
-    /// even if some of them may have errors. If set to true, the service will attempt
-    /// to apply only the valid rules and ignore the invalid ones.
+    /// <param name="startup">
+    /// A boolean flag indicating whether the method is being called during the startup of the system.<br/>
+    /// If set to true, the method may alter the behavior, like skipping the save and replacing of the rules in the database,<br/>
+    /// and only applying them to the system.
     /// </param>
-    /// <remarks>
-    /// The force parameter is useful in scenario when the system is waking up<br/>
-    /// and needs to apply the rules from the database/file. If by any chance some entities are missing,<br/>
-    /// or altered, we still want to apply the valid rules and ignore the invalid ones.<br/>
-    /// </remarks>
     public Task<IReadOnlyList<AutomationError>> ApplyAsync(
         IReadOnlyList<AutomationDto> rules,
-        bool force = false,
+        bool startup = false,
         CancellationToken cancellationToken = default
     );
 

@@ -14,5 +14,8 @@ class AutomationEntityConfiguration : IEntityTypeConfiguration<Automation>
         builder.Property(e => e.Triggers).HasColumnType("jsonb");
         builder.Property(e => e.Conditions).HasColumnType("jsonb");
         builder.Property(e => e.Actions).HasColumnType("jsonb");
+
+        builder.HasMany(a => a.Functions).WithMany(f => f.Automations);
+        builder.HasMany(a => a.Sensors).WithMany(s => s.Automations);
     }
 }

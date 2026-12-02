@@ -29,6 +29,44 @@ namespace Loris.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sensor_value_type", new[] { "bool", "float", "int", "text", "unspecified" });
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AutomationFunction", b =>
+                {
+                    b.Property<Guid>("AutomationsAutomationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("automations_automation_id");
+
+                    b.Property<Guid>("FunctionsFunctionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("functions_function_id");
+
+                    b.HasKey("AutomationsAutomationId", "FunctionsFunctionId")
+                        .HasName("pk_automation_function");
+
+                    b.HasIndex("FunctionsFunctionId")
+                        .HasDatabaseName("ix_automation_function_functions_function_id");
+
+                    b.ToTable("automation_function", (string)null);
+                });
+
+            modelBuilder.Entity("AutomationSensor", b =>
+                {
+                    b.Property<Guid>("AutomationsAutomationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("automations_automation_id");
+
+                    b.Property<Guid>("SensorsSensorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sensors_sensor_id");
+
+                    b.HasKey("AutomationsAutomationId", "SensorsSensorId")
+                        .HasName("pk_automation_sensor");
+
+                    b.HasIndex("SensorsSensorId")
+                        .HasDatabaseName("ix_automation_sensor_sensors_sensor_id");
+
+                    b.ToTable("automation_sensor", (string)null);
+                });
+
             modelBuilder.Entity("Loris.Models.Automation", b =>
                 {
                     b.Property<Guid>("AutomationId")
@@ -487,6 +525,40 @@ namespace Loris.Migrations
                         .HasName("pk_asp_net_user_tokens");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("AutomationFunction", b =>
+                {
+                    b.HasOne("Loris.Models.Automation", null)
+                        .WithMany()
+                        .HasForeignKey("AutomationsAutomationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_automation_function_automations_automations_automation_id");
+
+                    b.HasOne("Loris.Models.Function", null)
+                        .WithMany()
+                        .HasForeignKey("FunctionsFunctionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_automation_function_functions_functions_function_id");
+                });
+
+            modelBuilder.Entity("AutomationSensor", b =>
+                {
+                    b.HasOne("Loris.Models.Automation", null)
+                        .WithMany()
+                        .HasForeignKey("AutomationsAutomationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_automation_sensor_automations_automations_automation_id");
+
+                    b.HasOne("Loris.Models.Sensor", null)
+                        .WithMany()
+                        .HasForeignKey("SensorsSensorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_automation_sensor_sensors_sensors_sensor_id");
                 });
 
             modelBuilder.Entity("Loris.Models.Function", b =>
