@@ -1,5 +1,22 @@
-import type { DeviceDetailsResponse, DeviceResponse, DeviceStatus, SensorReadingResponse, Uuid } from "./types.ts";
-import { apiFetch } from "./client.ts";
+import type {
+    DeviceDetailsResponse,
+    DeviceResponse,
+    DeviceStatus,
+    LoginRequest,
+    LoginResponse,
+    SensorReadingResponse,
+    UserResponse,
+    Uuid
+} from './types.ts';
+import { apiFetch } from './client.ts';
+
+export async function login(request: LoginRequest): Promise<LoginResponse> {
+    const data = await apiFetch<LoginResponse>('/auth', { method: 'POST', body: request, auth: false });
+    if (!data?.token) throw new Error('The login response did not contain a token.');
+    return data;
+}
+
+export const getMe = (signal?: AbortSignal) => apiFetch<UserResponse>('/api/me', { signal });
 
 export const getDevices = (status?: DeviceStatus[], signal?: AbortSignal) =>
     apiFetch<DeviceDetailsResponse[]>('/api/devices', { query: { status }, signal });
