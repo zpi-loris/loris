@@ -168,7 +168,7 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
             );
         }
 
-        if (!IsValidInterval(sensor, dto.Below, dto.Above))
+        if (!IsValidInterval(dto.Below, dto.Above))
         {
             errors.Add(
                 new BlockError(

@@ -338,7 +338,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             );
         }
 
-        if (!IsValidInterval(sensor, dto.Below, dto.Above))
+        if (!IsValidInterval(dto.Below, dto.Above))
         {
             errors.Add(
                 new BlockError(
