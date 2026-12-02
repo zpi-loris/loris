@@ -45,7 +45,7 @@ export const disconnectDevice = (deviceId: Uuid, force = false) =>
 export const invokeFunction = (functionId: Uuid, arg?: boolean | number | string) =>
     apiFetch<void>(`/api/functions/${encodeURIComponent(functionId)}/invoke`, {
         method: 'POST',
-        body: { arg: arg === undefined ? '' : arg },
+        body: arg === undefined ? undefined : { arg },
     });
 
 export const getSensorReadings = (sensorId: Uuid, from: Date, to: Date, signal?: AbortSignal) =>
