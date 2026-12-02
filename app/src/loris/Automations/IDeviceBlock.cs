@@ -13,7 +13,7 @@ namespace Loris.Automations;
 /// </summary>
 public interface IDeviceBlock
 {
-    public string DeviceFriendlyName { get; init; }
+    public string DeviceFriendlyName { get; set; }
 
     public Task<Device?> GetDeviceAsync(LorisDbContext ctx, CancellationToken cancellationToken);
 }

@@ -8,7 +8,7 @@ namespace Loris.Automations;
 public abstract record DeviceBlockBase : IDeviceBlock
 {
     [JsonPropertyName("device")]
-    public required string DeviceFriendlyName { get; init; }
+    public required string DeviceFriendlyName { get; set; }
 
     private Device? _device = null;
     private bool _cached = false;

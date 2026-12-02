@@ -168,6 +168,7 @@ public class DeviceChannelHandler(
         // early drop if not accepted
         if (!_stateCache.TryGetDevice(devEui, out var device))
         {
+            // BUG: IT SHOULD SEND PINGS BEFORE BEING ACCEPTED
             _logger.DeviceNotSeen(devEui, "Ping");
             return;
         }

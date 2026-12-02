@@ -43,4 +43,7 @@ public readonly record struct Error(string Code, string Description, ErrorType T
 
     public static Error Authentication(string code, string description) =>
         new(code, description, ErrorType.Authentication);
+
+    public static Error Failure(string code, string description) =>
+        new(code, description, ErrorType.Failure);
 }
