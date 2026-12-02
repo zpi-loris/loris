@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '../config';
 import type { ProblemDetails } from './types';
+import { tokenStorage } from '../auth/tokenStorage';
 
 export type Problem = ProblemDetails & Record<string, unknown>;
 
@@ -22,7 +23,14 @@ export interface RequestOptions {
     method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
     query?: QueryParams;
     body?: unknown;
+    auth?: boolean;
     signal?: AbortSignal;
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+    unauthorizedHandler = handler;
 }
 
 export function buildUrl(path: string, query?: QueryParams): string {
@@ -50,11 +58,18 @@ function isObject(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+export function isApiStatus(error: unknown, status: number): error is ApiError {
+    return error instanceof ApiError && error.status === status;
+}
+
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
-    const { method = 'GET', query, body, signal } = options;
+    const { method = 'GET', query, body, auth = true, signal } = options;
 
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+    const token = auth ? tokenStorage.get() : null;
+    if (token) headers.Authorization = `Bearer ${token}`;
 
     let response: Response;
     try {
@@ -68,6 +83,8 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
         if (error instanceof DOMException && error.name === 'AbortError') throw error;
         throw new ApiError(0, null, 'Cannot reach the server');
     }
+
+    if (response.status === 401 && auth) unauthorizedHandler?.();
 
     const data = parseBody(await response.text());
 
