@@ -24,7 +24,8 @@ public abstract record DeviceBlockBase : IDeviceBlock
         }
 
         _device = await ctx
-            .Devices.Where(d => d.DeviceStatus == DeviceStatus.ACTIVE)
+            .Devices.AsNoTracking()
+            .Where(d => d.DeviceStatus == DeviceStatus.ACTIVE)
             .SingleOrDefaultAsync(d => d.FriendlyName == DeviceFriendlyName, cancellationToken);
 
         _cached = true;

@@ -31,10 +31,12 @@ public abstract record SensorBlockBase : DeviceBlockBase, ISensorBlock
             return null;
         }
 
-        _sensor = await ctx.Sensors.SingleOrDefaultAsync(
-            s => s.DeviceId == device.DeviceId && s.Name == SensorName,
-            cancellationToken
-        );
+        _sensor = await ctx
+            .Sensors.AsNoTracking()
+            .SingleOrDefaultAsync(
+                s => s.DeviceId == device.DeviceId && s.Name == SensorName,
+                cancellationToken
+            );
 
         _cached = true;
         return _sensor;

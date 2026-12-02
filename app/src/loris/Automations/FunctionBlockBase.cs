@@ -31,10 +31,12 @@ public abstract record FunctionBlockBase : DeviceBlockBase, IFunctionBlock
             return null;
         }
 
-        _function = await ctx.Functions.SingleOrDefaultAsync(
-            s => s.DeviceId == device.DeviceId && s.Name == FunctionName,
-            cancellationToken
-        );
+        _function = await ctx
+            .Functions.AsNoTracking()
+            .SingleOrDefaultAsync(
+                s => s.DeviceId == device.DeviceId && s.Name == FunctionName,
+                cancellationToken
+            );
 
         _cached = true;
         return _function;
