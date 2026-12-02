@@ -27,6 +27,7 @@ public abstract record FunctionBlockBase : DeviceBlockBase, IFunctionBlock
 
         if (device is null)
         {
+            _cached = true;
             return null;
         }
 

@@ -27,6 +27,7 @@ public abstract record SensorBlockBase : DeviceBlockBase, ISensorBlock
 
         if (device is null)
         {
+            _cached = true;
             return null;
         }
 
