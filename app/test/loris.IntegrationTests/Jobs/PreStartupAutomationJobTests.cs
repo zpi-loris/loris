@@ -71,48 +71,48 @@ public sealed class PreStartupAutomationJobTests(LorisApplicationFactory appFact
         Assert.Equal(2, validAutomations.Count);
     }
 
-    // [Fact]
-    // public async Task StartAsync_PreStartupAutomationJob_DiscardsInvalidAutomationsButLeaveValid()
-    // {
-    //     // SEED
-    //     Device device;
-    //     using (var scope = _appFactory.Services.CreateScope())
-    //     {
-    //         var ctx = scope.ServiceProvider.GetRequiredService<LorisDbContext>();
-    //         device = await SeedDevice(ctx);
-    //         await SeedAutomationsWithOneInvalid(ctx);
-    //     }
-    //
-    //     // ARRANGE
-    //     var factory = _appFactory.WithWebHostBuilder(builder =>
-    //     {
-    //         builder.ConfigureTestServices(services =>
-    //         {
-    //             services.RemoveAll<IAutomationIndex>();
-    //             services.AddSingleton<IAutomationIndex, FakedIndex>();
-    //         });
-    //     });
-    //     var serviceFactory = factory.Services.GetRequiredService<IServiceScopeFactory>();
-    //     var jsonOptions = factory.Services.GetRequiredService<IOptions<JsonOptions>>();
-    //     var index = (FakedIndex)factory.Services.GetRequiredService<IAutomationIndex>();
-    //     var logger = new NullLogger<PreStartupAutomationJob>();
-    //
-    //     var job = new PreStartupAutomationJob(logger, serviceFactory, jsonOptions);
-    //
-    //     // ACT
-    //     await job.StartAsync(CancellationToken.None);
-    //
-    //     // ASSERT
-    //     //
-    //     // there is one event key { DevEui, SensorId }
-    //     Assert.Single(index._index);
-    //     // the event key is of given structure
-    //     Assert.True(
-    //         index.TryGet(new SensorEvent(device.Sensors.First().SensorId), out var validAutomations)
-    //     );
-    //     // there is 1 automation that trigger on such event key
-    //     Assert.Single(validAutomations);
-    // }
+    [Fact]
+    public async Task StartAsync_PreStartupAutomationJob_DiscardsInvalidAutomationsButLeaveValid()
+    {
+        // SEED
+        Device device;
+        using (var scope = _appFactory.Services.CreateScope())
+        {
+            var ctx = scope.ServiceProvider.GetRequiredService<LorisDbContext>();
+            device = await SeedDevice(ctx);
+            await SeedAutomationsWithOneInvalid(ctx);
+        }
+
+        // ARRANGE
+        var factory = _appFactory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IAutomationIndex>();
+                services.AddSingleton<IAutomationIndex, FakedIndex>();
+            });
+        });
+        var serviceFactory = factory.Services.GetRequiredService<IServiceScopeFactory>();
+        var jsonOptions = factory.Services.GetRequiredService<IOptions<JsonOptions>>();
+        var index = (FakedIndex)factory.Services.GetRequiredService<IAutomationIndex>();
+        var logger = new NullLogger<PreStartupAutomationJob>();
+
+        var job = new PreStartupAutomationJob(logger, serviceFactory, jsonOptions);
+
+        // ACT
+        await job.StartAsync(CancellationToken.None);
+
+        // ASSERT
+        //
+        // there is one event key { DevEui, SensorId }
+        Assert.Single(index._index);
+        // the event key is of given structure
+        Assert.True(
+            index.TryGet(new SensorEvent(device.Sensors.First().SensorId), out var validAutomations)
+        );
+        // there is 1 automation that trigger on such event key
+        Assert.Single(validAutomations);
+    }
 
     private static async Task<Device> SeedDevice(LorisDbContext ctx)
     {

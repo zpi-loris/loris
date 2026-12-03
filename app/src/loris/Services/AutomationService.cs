@@ -69,9 +69,15 @@ public sealed class AutomationService(
             )
             .ToList();
 
-        if (errors.Count > 0)
+        // early return when it's not a startup
+        // filter out errors otherwise
+        if (!startup && errors.Count > 0)
         {
             return errors;
+        }
+        else if (errors.Count > 0)
+        {
+            FilterOutErrors(errors, ref rules, ref validationResults);
         }
 
         if (!startup)
@@ -100,25 +106,23 @@ public sealed class AutomationService(
         return [];
     }
 
-    [Obsolete(
-        @"This method is left for future reference,
-        but is not used in the current implementation."
-    )]
     private static void FilterOutErrors(
+        List<AutomationError> errors,
         ref IReadOnlyList<AutomationDto> rules,
-        ref List<AutomationValidationResult> validationResults,
-        List<AutomationError> errors
+        ref List<AutomationValidationResult> validationResults
     )
     {
-        var invalidAutomations = errors.Select(e => e.Id).ToHashSet();
+        var invalidIdsSet = errors.Select(error => error.Id).ToHashSet();
 
         var filteredRules = new List<AutomationDto>(rules.Count);
         var filteredResults = new List<AutomationValidationResult>(rules.Count);
 
-        // filter out the rules that have errors if force is true
+        // using errors filter out
+        // invalid rules
+        // validation results
         foreach (var (rule, result) in rules.Zip(validationResults))
         {
-            if (invalidAutomations.Contains(rule.Id))
+            if (invalidIdsSet.Contains(rule.Id))
             {
                 continue;
             }
