@@ -26,7 +26,7 @@ public class EventChannelHandler(
 
         foreach (var automation in filtered)
         {
-            foreach (var action in automation.Actions)
+            foreach (var (key, action) in automation.Actions)
             {
                 var result = await action(stoppingToken);
                 // TODO: handle result
@@ -39,19 +39,19 @@ public class EventChannelHandler(
         if (!automation.TriggerFilter(message))
             return false;
 
-        _logger.AutomationTriggered(automation.Id, automation.Name, message);
+        _logger.AutomationTriggered(automation.AutomationId, automation.Name, message);
         return true;
     }
 
     private bool MatchesConditions(CompiledAutomation automation)
     {
-        if (automation.Conditions.All(cond => cond(_stateCache)))
+        if (automation.Conditions.All(cond => cond.Value(_stateCache)))
         {
-            _logger.AutomationConditionsMet(automation.Id, automation.Name);
+            _logger.AutomationConditionsMet(automation.AutomationId, automation.Name);
             return true;
         }
 
-        _logger.AutomationConditionsNotMet(automation.Id, automation.Name);
+        _logger.AutomationConditionsNotMet(automation.AutomationId, automation.Name);
         return false;
     }
 }

@@ -1,6 +1,5 @@
 using Loris.Automations.Helpers;
 using Loris.Events;
-using Loris.Messages.Event;
 using static Loris.Automations.Helpers.TimeValidation;
 
 namespace Loris.Automations.Triggers.Time;
@@ -40,7 +39,7 @@ public class TimeTriggerCompiler : TriggerCompilerBase<TimeTriggerDto>
         return lookup;
     }
 
-    protected override (IEvent Event, Func<IEventMessage, bool> Filter) Compile(
+    protected override (IEvent, TriggerFilterDelegate) Compile(
         TimeTriggerDto dto,
         LookupContext? lookup
     )

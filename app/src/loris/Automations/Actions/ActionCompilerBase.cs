@@ -1,14 +1,9 @@
-using Loris.Results;
-
 namespace Loris.Automations.Actions;
 
 public abstract class ActionCompilerBase<TDto> : IActionCompiler
     where TDto : IActionDto
 {
-    public Func<CancellationToken, Task<Result<IActionDto>>> Compile(
-        IActionDto dto,
-        LookupContext? lookup
-    )
+    public ActionDelegate Compile(IActionDto dto, LookupContext? lookup)
     {
         var typedDto = EnsureTyped(dto, nameof(dto));
         return Compile(typedDto, lookup);
@@ -23,10 +18,7 @@ public abstract class ActionCompilerBase<TDto> : IActionCompiler
         return ValidateAsync(typedDto, cancellationToken);
     }
 
-    protected abstract Func<CancellationToken, Task<Result<IActionDto>>> Compile(
-        TDto dto,
-        LookupContext? lookup
-    );
+    protected abstract ActionDelegate Compile(TDto dto, LookupContext? lookup);
 
     protected abstract Task<BlockValidationResult> ValidateAsync(
         TDto dto,

@@ -164,9 +164,9 @@ public class DeviceService(
             {
                 block.DeviceFriendlyName = newName;
             }
-            automation.Triggers = JsonSerializer.Serialize(dto.Triggers, _jsonOptions);
-            automation.Conditions = JsonSerializer.Serialize(dto.Conditions, _jsonOptions);
-            automation.Actions = JsonSerializer.Serialize(dto.Actions, _jsonOptions);
+            automation.Triggers = dto.KeySerializeTriggers(_jsonOptions);
+            automation.Conditions = dto.KeySerializeConditions(_jsonOptions);
+            automation.Actions = dto.KeySerializeActions(_jsonOptions);
         }
 
         // rename actual device

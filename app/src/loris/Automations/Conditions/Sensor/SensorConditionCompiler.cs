@@ -193,10 +193,7 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
         );
     }
 
-    protected override Func<IStateCache, bool> Compile(
-        SensorConditionDto dto,
-        LookupContext? lookup
-    )
+    protected override ConditionDelegate Compile(SensorConditionDto dto, LookupContext? lookup)
     {
         var sensor = lookup!.Get<Models.Sensor>(SENSOR);
         var conditionType = lookup!.Get<ConditionType>(SENSOR_CONDITION_TYPE);
@@ -210,10 +207,7 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
         };
     }
 
-    private static Func<IStateCache, bool> CompileIs(
-        Models.Sensor sensor,
-        SensorConditionDto dto
-    ) =>
+    private static ConditionDelegate CompileIs(Models.Sensor sensor, SensorConditionDto dto) =>
         sensor.ValueType switch
         {
             SensorValueType.Float => IsCondition(sensor.SensorId, Convert.ToSingle(dto.Is)),
@@ -223,10 +217,7 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
             _ => static (_) => false,
         };
 
-    private static Func<IStateCache, bool> CompileNot(
-        Models.Sensor sensor,
-        SensorConditionDto dto
-    ) =>
+    private static ConditionDelegate CompileNot(Models.Sensor sensor, SensorConditionDto dto) =>
         sensor.ValueType switch
         {
             SensorValueType.Float => NotCondition(sensor.SensorId, Convert.ToSingle(dto.Not)),
@@ -236,47 +227,47 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
             _ => static (_) => false,
         };
 
-    private static Func<IStateCache, bool> IsCondition(Guid sensorId, float value) =>
+    private static ConditionDelegate IsCondition(Guid sensorId, float value) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.FloatValue == value;
 
-    private static Func<IStateCache, bool> IsCondition(Guid sensorId, int value) =>
+    private static ConditionDelegate IsCondition(Guid sensorId, int value) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.IntValue == value;
 
-    private static Func<IStateCache, bool> IsCondition(Guid sensorId, bool value) =>
+    private static ConditionDelegate IsCondition(Guid sensorId, bool value) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.BoolValue == value;
 
-    private static Func<IStateCache, bool> IsCondition(Guid sensorId, string value) =>
+    private static ConditionDelegate IsCondition(Guid sensorId, string value) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.StringValue == value;
 
-    private static Func<IStateCache, bool> NotCondition(Guid sensorId, float value) =>
+    private static ConditionDelegate NotCondition(Guid sensorId, float value) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.FloatValue != value;
 
-    private static Func<IStateCache, bool> NotCondition(Guid sensorId, int value) =>
+    private static ConditionDelegate NotCondition(Guid sensorId, int value) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.IntValue != value;
 
-    private static Func<IStateCache, bool> NotCondition(Guid sensorId, bool value) =>
+    private static ConditionDelegate NotCondition(Guid sensorId, bool value) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.BoolValue != value;
 
-    private static Func<IStateCache, bool> NotCondition(Guid sensorId, string value) =>
+    private static ConditionDelegate NotCondition(Guid sensorId, string value) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.StringValue != value;
 
-    private static Func<IStateCache, bool> CompileWithLimit(
+    private static ConditionDelegate CompileWithLimit(
         Models.Sensor sensor,
         SensorConditionDto dto
     ) =>
@@ -311,7 +302,7 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
             _ => static (_) => false,
         };
 
-    private static Func<IStateCache, bool> LimitAboveBelowCondition(
+    private static ConditionDelegate LimitAboveBelowCondition(
         Guid sensorId,
         float above,
         float below
@@ -321,17 +312,17 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
             && reading.FloatValue >= above
             && reading.FloatValue < below;
 
-    private static Func<IStateCache, bool> LimitAboveCondition(Guid sensorId, float above) =>
+    private static ConditionDelegate LimitAboveCondition(Guid sensorId, float above) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.FloatValue >= above;
 
-    private static Func<IStateCache, bool> LimitBelowCondition(Guid sensorId, float below) =>
+    private static ConditionDelegate LimitBelowCondition(Guid sensorId, float below) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.FloatValue < below;
 
-    private static Func<IStateCache, bool> LimitAboveBelowCondition(
+    private static ConditionDelegate LimitAboveBelowCondition(
         Guid sensorId,
         int above,
         int below
@@ -341,12 +332,12 @@ public class SensorConditionCompiler(IDbContextFactory<LorisDbContext> ctxFactor
             && reading.IntValue >= above
             && reading.IntValue < below;
 
-    private static Func<IStateCache, bool> LimitAboveCondition(Guid sensorId, int above) =>
+    private static ConditionDelegate LimitAboveCondition(Guid sensorId, int above) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.IntValue >= above;
 
-    private static Func<IStateCache, bool> LimitBelowCondition(Guid sensorId, int below) =>
+    private static ConditionDelegate LimitBelowCondition(Guid sensorId, int below) =>
         (stateCache) =>
             stateCache.TryGetSensorLastReading(sensorId, out var reading)
             && reading.IntValue < below;

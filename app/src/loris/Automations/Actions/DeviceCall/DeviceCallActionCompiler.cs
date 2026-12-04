@@ -84,10 +84,7 @@ public class DeviceCallActionCompiler(
         return BlockValidationResult.Success(lookup);
     }
 
-    protected override Func<CancellationToken, Task<Result<IActionDto>>> Compile(
-        DeviceCallActionDto dto,
-        LookupContext? lookup
-    )
+    protected override ActionDelegate Compile(DeviceCallActionDto dto, LookupContext? lookup)
     {
         var deviceId = lookup!.Get<Guid>(DEVICE_ID);
         Call call = new() { FunctionId = lookup!.Get<int>(DEVICE_FUNCTION_ID) };
@@ -115,20 +112,19 @@ public class DeviceCallActionCompiler(
             call.WakeAfterSecs = dto.WakeAfter.Value;
         }
 
-        return CompileCall(deviceId, call, dto, _chirpstackService);
+        return CompileCall(deviceId, call, _chirpstackService);
     }
 
     // this is deferred call, so we use deviceId instead of DevEui
     // so the automation always points to the correct device even if DevEui changes
-    private static Func<CancellationToken, Task<Result<IActionDto>>> CompileCall(
+    private static ActionDelegate CompileCall(
         Guid deviceId,
         Call call,
-        IActionDto dto,
         IChirpstackService service
     ) =>
         async (token) =>
         {
             var result = await service.CallFunctionAsync(deviceId, call, token);
-            return result.Match(() => Result<IActionDto>.Success(dto), err => err);
+            return result.Match(() => Result.Success(), err => err);
         };
 }

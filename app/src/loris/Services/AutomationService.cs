@@ -6,9 +6,7 @@ using Loris.Automations.Triggers;
 using Loris.Data;
 using Loris.Events;
 using Loris.Logging;
-using Loris.Messages.Event;
 using Loris.Models;
-using Loris.Results;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -148,7 +146,7 @@ public sealed class AutomationService(
             }
             list.Add(val);
 
-            _logger.TriggerIndexed(val.Name, val.Id, val.Trigger.GetType().Name);
+            _logger.TriggerIndexed(val.Name, val.AutomationId, val.Trigger.GetType().Name);
         }
         _index.Update(index);
     }
@@ -166,22 +164,22 @@ public sealed class AutomationService(
                 .Select(pair => CompileTrigger(rule, pair.First, pair.Second.Lookup));
             var conditions = rule
                 .Conditions.Zip(validation.Conditions)
-                .Select(pair => CompileCondition(rule, pair.First, pair.Second.Lookup))
-                .ToList();
+                .Select(pair => CompileCondition(rule, pair.First, pair.Second.Lookup));
             var actions = rule
                 .Actions.Zip(validation.Actions)
-                .Select(pair => CompileAction(rule, pair.First, pair.Second.Lookup))
-                .ToList();
+                .Select(pair => CompileAction(rule, pair.First, pair.Second.Lookup));
 
             automations.AddRange(
-                triggers.Select(trigger => new CompiledAutomation(
-                    rule.Id,
-                    rule.Name,
-                    trigger.Event,
-                    trigger.Filter,
-                    conditions,
-                    actions
-                ))
+                triggers.Select(
+                    (trigger, i) =>
+                        CompiledAutomation.FromCompiledRule(
+                            rule,
+                            compiledTrigger: trigger,
+                            triggeryKey: i,
+                            compiledConditions: conditions,
+                            compiledActions: actions
+                        )
+                )
             );
         }
 
@@ -293,14 +291,7 @@ public sealed class AutomationService(
             var automations = new List<Automation>();
             foreach (var rule in rules)
             {
-                var automation = new Automation
-                {
-                    Name = rule.Name,
-                    AutomationId = rule.Id,
-                    Triggers = JsonSerializer.Serialize(rule.Triggers, _jsonOptions),
-                    Conditions = JsonSerializer.Serialize(rule.Conditions, _jsonOptions),
-                    Actions = JsonSerializer.Serialize(rule.Actions, _jsonOptions),
-                };
+                var automation = Automation.FromDto(rule, _jsonOptions);
                 foreach (var trigger in rule.Triggers)
                 {
                     await AttachDeviceReferences(trigger, automation, cancellationToken);
@@ -336,14 +327,7 @@ public sealed class AutomationService(
         var automations = new List<Automation>();
         foreach (var rule in rules)
         {
-            var automation = new Automation
-            {
-                Name = rule.Name,
-                AutomationId = rule.Id,
-                Triggers = JsonSerializer.Serialize(rule.Triggers, _jsonOptions),
-                Conditions = JsonSerializer.Serialize(rule.Conditions, _jsonOptions),
-                Actions = JsonSerializer.Serialize(rule.Actions, _jsonOptions),
-            };
+            var automation = Automation.FromDto(rule, _jsonOptions);
             automations.Add(automation);
             foreach (var trigger in rule.Triggers)
             {
@@ -419,7 +403,7 @@ public sealed class AutomationService(
     // COMPILING SERVICE HELPERS
     // ========================================================================
 
-    private (IEvent Event, Func<IEventMessage, bool> Filter) CompileTrigger(
+    private (IEvent, TriggerFilterDelegate) CompileTrigger(
         AutomationDto rule,
         ITriggerDto dto,
         LookupContext? lookup
@@ -447,7 +431,7 @@ public sealed class AutomationService(
         }
     }
 
-    private Func<IStateCache, bool> CompileCondition(
+    private ConditionDelegate CompileCondition(
         AutomationDto rule,
         IConditionDto dto,
         LookupContext? lookup
@@ -480,11 +464,7 @@ public sealed class AutomationService(
         }
     }
 
-    private Func<CancellationToken, Task<Result<IActionDto>>> CompileAction(
-        AutomationDto rule,
-        IActionDto dto,
-        LookupContext? lookup
-    )
+    private ActionDelegate CompileAction(AutomationDto rule, IActionDto dto, LookupContext? lookup)
     {
         _logger.CompilingBlock("Action", dto.ServiceKey, rule.Name, rule.Id);
 

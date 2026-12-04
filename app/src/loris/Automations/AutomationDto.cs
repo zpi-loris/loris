@@ -27,9 +27,39 @@ public record AutomationDto(
         return new AutomationDto(
             model.AutomationId,
             model.Name,
-            JsonSerializer.Deserialize<ITriggerDto[]>(model.Triggers, jsonOptions)!,
-            JsonSerializer.Deserialize<IConditionDto[]>(model.Conditions, jsonOptions)!,
-            JsonSerializer.Deserialize<IActionDto[]>(model.Actions, jsonOptions)!
+            JsonSerializer
+                .Deserialize<KeyValuePair<int, ITriggerDto>[]>(model.Triggers, jsonOptions)!
+                .OrderBy(kv => kv.Key)
+                .Select(kv => kv.Value)
+                .ToList(),
+            JsonSerializer
+                .Deserialize<KeyValuePair<int, IConditionDto>[]>(model.Conditions, jsonOptions)!
+                .OrderBy(kv => kv.Key)
+                .Select(kv => kv.Value)
+                .ToList(),
+            JsonSerializer
+                .Deserialize<KeyValuePair<int, IActionDto>[]>(model.Actions, jsonOptions)!
+                .OrderBy(kv => kv.Key)
+                .Select(kv => kv.Value)
+                .ToList()
         );
     }
+
+    public string KeySerializeTriggers(JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(
+            Triggers.Select((trigger, i) => KeyValuePair.Create(i, trigger)),
+            options
+        );
+
+    public string KeySerializeConditions(JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(
+            Conditions.Select((cond, i) => KeyValuePair.Create(i, cond)),
+            options
+        );
+
+    public string KeySerializeActions(JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(
+            Actions.Select((action, i) => KeyValuePair.Create(i, action)),
+            options
+        );
 }

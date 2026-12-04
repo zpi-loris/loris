@@ -123,7 +123,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
         );
     }
 
-    protected override (IEvent Event, Func<IEventMessage, bool> Filter) Compile(
+    protected override (IEvent, TriggerFilterDelegate) Compile(
         SensorTriggerDto dto,
         LookupContext? lookup
     )
@@ -192,7 +192,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
         );
     }
 
-    private static Func<IEventMessage, bool> CompileOnCrossedFilter(
+    private static TriggerFilterDelegate CompileOnCrossedFilter(
         Models.Sensor sensor,
         SensorTriggerDto dto
     ) =>
@@ -203,7 +203,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             _ => static (_) => false,
         };
 
-    private static Func<IEventMessage, bool> CrossedFilter(float threshold, bool topBottom) =>
+    private static TriggerFilterDelegate CrossedFilter(float threshold, bool topBottom) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: { } prev, Current: var curr })
@@ -214,7 +214,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
                 : prev.FloatVal <= threshold && curr.FloatVal > threshold;
         };
 
-    private static Func<IEventMessage, bool> CrossedFilter(int threshold, bool topBottom) =>
+    private static TriggerFilterDelegate CrossedFilter(int threshold, bool topBottom) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: { } prev, Current: var curr })
@@ -251,7 +251,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
         );
     }
 
-    private static Func<IEventMessage, bool> CompileOnValueFilter(
+    private static TriggerFilterDelegate CompileOnValueFilter(
         Models.Sensor sensor,
         SensorTriggerDto dto
     ) =>
@@ -264,7 +264,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             _ => static (_) => false,
         };
 
-    private static Func<IEventMessage, bool> ValueFilter(float value, bool changed) =>
+    private static TriggerFilterDelegate ValueFilter(float value, bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -277,7 +277,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> ValueFilter(int value, bool changed) =>
+    private static TriggerFilterDelegate ValueFilter(int value, bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -290,7 +290,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> ValueFilter(bool value, bool changed) =>
+    private static TriggerFilterDelegate ValueFilter(bool value, bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -303,7 +303,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> ValueFilter(string value, bool changed) =>
+    private static TriggerFilterDelegate ValueFilter(string value, bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -363,7 +363,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
         );
     }
 
-    private static Func<IEventMessage, bool> CompileOnNewWithLimitFilter(
+    private static TriggerFilterDelegate CompileOnNewWithLimitFilter(
         Models.Sensor sensor,
         SensorTriggerDto dto
     ) =>
@@ -392,7 +392,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             _ => static (_) => false,
         };
 
-    private static Func<IEventMessage, bool> LimitAboveBelowFilter(
+    private static TriggerFilterDelegate LimitAboveBelowFilter(
         float above,
         float below,
         bool changed
@@ -409,7 +409,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> LimitAboveFilter(float above, bool changed) =>
+    private static TriggerFilterDelegate LimitAboveFilter(float above, bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -422,7 +422,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> LimitBelowFilter(float below, bool changed) =>
+    private static TriggerFilterDelegate LimitBelowFilter(float below, bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -435,7 +435,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> LimitAboveBelowFilter(
+    private static TriggerFilterDelegate LimitAboveBelowFilter(
         int above,
         int below,
         bool changed
@@ -452,7 +452,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> LimitAboveFilter(int above, bool changed) =>
+    private static TriggerFilterDelegate LimitAboveFilter(int above, bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -465,7 +465,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> LimitBelowFilter(int below, bool changed) =>
+    private static TriggerFilterDelegate LimitBelowFilter(int below, bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -482,7 +482,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
     // SENSOR ON NEW
     // ==========================================================================
 
-    private static Func<IEventMessage, bool> CompileOnNewFilter(
+    private static TriggerFilterDelegate CompileOnNewFilter(
         Models.Sensor sensor,
         SensorTriggerDto dto
     ) =>
@@ -495,7 +495,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             _ => static (_) => false,
         };
 
-    private static Func<IEventMessage, bool> NewFloatFilter(bool changed) =>
+    private static TriggerFilterDelegate NewFloatFilter(bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -506,7 +506,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> NewIntFilter(bool changed) =>
+    private static TriggerFilterDelegate NewIntFilter(bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -517,7 +517,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> NewBoolFilter(bool changed) =>
+    private static TriggerFilterDelegate NewBoolFilter(bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })
@@ -528,7 +528,7 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             return true;
         };
 
-    private static Func<IEventMessage, bool> NewStringFilter(bool changed) =>
+    private static TriggerFilterDelegate NewStringFilter(bool changed) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: var prev, Current: var curr })

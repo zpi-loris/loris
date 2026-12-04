@@ -6,10 +6,7 @@ namespace Loris.Automations.Triggers;
 public abstract class TriggerCompilerBase<TDto> : ITriggerCompiler
     where TDto : ITriggerDto
 {
-    public (IEvent Event, Func<IEventMessage, bool> Filter) Compile(
-        ITriggerDto dto,
-        LookupContext? lookup
-    )
+    public (IEvent, TriggerFilterDelegate) Compile(ITriggerDto dto, LookupContext? lookup)
     {
         var typedDto = EnsureTyped(dto, nameof(dto));
         return Compile(typedDto, lookup);
@@ -24,10 +21,7 @@ public abstract class TriggerCompilerBase<TDto> : ITriggerCompiler
         return ValidateAsync(typedDto, cancellationToken);
     }
 
-    protected abstract (IEvent Event, Func<IEventMessage, bool> Filter) Compile(
-        TDto dto,
-        LookupContext? lookup
-    );
+    protected abstract (IEvent, TriggerFilterDelegate) Compile(TDto dto, LookupContext? lookup);
 
     protected abstract Task<BlockValidationResult> ValidateAsync(
         TDto dto,

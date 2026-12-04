@@ -180,20 +180,20 @@ public sealed class PreStartupAutomationJobTests(LorisApplicationFactory appFact
                 AutomationId = Guid.Parse("42e40ec4-71d9-426c-9fe5-f6eda4f52928"),
                 Name = "Another Automation",
                 Triggers =
-                    """[{"$type":"sensor","device":"loris_friendly","sensor":"env_temp_sensor","value":25,"top-bottom":false}]""",
+                    """[{"Key":0,"Value":{"$type":"sensor","device":"loris_friendly","sensor":"env_temp_sensor","value":25,"top-bottom":false}}]""",
                 Conditions = "[]",
                 Actions =
-                    """[{"$type":"device-call","device":"loris_friendly","function":"set_led_green","value":50}]""",
+                    """[{"Key":0,"Value":{"$type":"device-call","device":"loris_friendly","function":"set_led_green","value":50}}]""",
             },
             new()
             {
                 AutomationId = Guid.Parse("42e40ec4-71d9-426c-90e5-f5eda4f52928"),
                 Name = "Another Automation",
                 Triggers =
-                    """[{"$type":"sensor","device":"loris_friendly","sensor":"env_temp_sensor","value":25,"top-bottom":true}]""",
+                    """[{"Key":0,"Value":{"$type":"sensor","device":"loris_friendly","sensor":"env_temp_sensor","value":25,"top-bottom":true}}]""",
                 Conditions = "[]",
                 Actions =
-                    """[{"$type":"device-call","device":"loris_friendly","function":"set_led_green","value":0}]""",
+                    """[{"Key":0,"Value":{"$type":"device-call","device":"loris_friendly","function":"set_led_green","value":0}}]""",
             },
         };
 
@@ -212,20 +212,20 @@ public sealed class PreStartupAutomationJobTests(LorisApplicationFactory appFact
                 AutomationId = Guid.Parse("42e40ec4-71d9-426c-9fe5-f6eda4f52928"),
                 Name = "Another Automation",
                 Triggers =
-                    """[{"$type":"sensor","device":"THIS IS INVALID NAME","sensor":"env_temp_sensor","value":25,"top-bottom":false}]""",
+                    """[{"Key":0,"Value":{"$type":"sensor","device":"THIS IS INVALID NAME","sensor":"env_temp_sensor","value":25,"top-bottom":false}}]""",
                 Conditions = "[]",
                 Actions =
-                    """[{"$type":"device-call","device":"loris_friendly","function":"set_led_green","value":50}]""",
+                    """[{"Key":0,"Value":{"$type":"device-call","device":"loris_friendly","function":"set_led_green","value":50}}]""",
             },
             new()
             {
                 AutomationId = Guid.Parse("42e40ec4-71d9-426c-90e5-f5eda4f52928"),
                 Name = "Another Automation",
                 Triggers =
-                    """[{"$type":"sensor","device":"loris_friendly","sensor":"env_temp_sensor","value":25,"top-bottom":true}]""",
+                    """[{"Key":0,"Value":{"$type":"sensor","device":"loris_friendly","sensor":"env_temp_sensor","value":25,"top-bottom":true}}]""",
                 Conditions = "[]",
                 Actions =
-                    """[{"$type":"device-call","device":"loris_friendly","function":"set_led_green","value":0}]""",
+                    """[{"Key":0,"Value":{"$type":"device-call","device":"loris_friendly","function":"set_led_green","value":0}}]""",
             },
         };
 

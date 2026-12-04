@@ -101,7 +101,7 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
         );
     }
 
-    protected override (IEvent Event, Func<IEventMessage, bool> Filter) Compile(
+    protected override (IEvent, TriggerFilterDelegate) Compile(
         SensorCrossedTriggerDto dto,
         LookupContext? lookup
     )
@@ -111,7 +111,7 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
 
         IEvent newEvent = new SensorEvent(sensorId);
 
-        Func<IEventMessage, bool> filter = valueType switch
+        var filter = valueType switch
         {
             // here we convert to flaot, from either float or int
             SensorValueType.Float => CreateFloatFilter(Convert.ToSingle(dto.Value), dto.TopBottom),
@@ -120,10 +120,10 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
             _ => static (_) => false,
         };
 
-        return (Event: newEvent, Filter: filter);
+        return (newEvent, filter);
     }
 
-    private static Func<IEventMessage, bool> CreateFloatFilter(float threshold, bool topBottom) =>
+    private static TriggerFilterDelegate CreateFloatFilter(float threshold, bool topBottom) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: { } prev, Current: var curr })
@@ -136,7 +136,7 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
                 : prev.FloatVal <= threshold && curr.FloatVal > threshold;
         };
 
-    private static Func<IEventMessage, bool> CreateIntFilter(int threshold, bool topBottom) =>
+    private static TriggerFilterDelegate CreateIntFilter(int threshold, bool topBottom) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: { } prev, Current: var curr })
