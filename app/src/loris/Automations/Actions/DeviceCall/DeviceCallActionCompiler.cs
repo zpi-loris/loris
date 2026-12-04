@@ -1,6 +1,6 @@
 using Loris.Data;
-using Loris.Models;
 using Loris.Protocol;
+using Loris.Results;
 using loris.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -84,7 +84,7 @@ public class DeviceCallActionCompiler(
         return BlockValidationResult.Success(lookup);
     }
 
-    protected override Func<CancellationToken, Task> Compile(
+    protected override Func<CancellationToken, Task<Result<IActionDto>>> Compile(
         DeviceCallActionDto dto,
         LookupContext? lookup
     )
@@ -115,14 +115,20 @@ public class DeviceCallActionCompiler(
             call.WakeAfterSecs = dto.WakeAfter.Value;
         }
 
-        return CompileCall(deviceId, call, _chirpstackService);
+        return CompileCall(deviceId, call, dto, _chirpstackService);
     }
 
     // this is deferred call, so we use deviceId instead of DevEui
     // so the automation always points to the correct device even if DevEui changes
-    private static Func<CancellationToken, Task> CompileCall(
+    private static Func<CancellationToken, Task<Result<IActionDto>>> CompileCall(
         Guid deviceId,
         Call call,
+        IActionDto dto,
         IChirpstackService service
-    ) => (token) => service.CallFunctionAsync(deviceId, call, token);
+    ) =>
+        async (token) =>
+        {
+            var result = await service.CallFunctionAsync(deviceId, call, token);
+            return result.Match(() => Result<IActionDto>.Success(dto), err => err);
+        };
 }

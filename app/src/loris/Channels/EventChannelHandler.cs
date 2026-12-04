@@ -28,9 +28,8 @@ public class EventChannelHandler(
         {
             foreach (var action in automation.Actions)
             {
-                // TODO: catch a result, log the error or confirmation
-                // var result = await action(stoppingToken);
-                await action(stoppingToken);
+                var result = await action(stoppingToken);
+                // TODO: handle result
             }
         }
     }

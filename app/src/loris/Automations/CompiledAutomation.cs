@@ -1,6 +1,8 @@
+using Loris.Automations.Actions;
 using Loris.Data;
 using Loris.Events;
 using Loris.Messages.Event;
+using Loris.Results;
 
 namespace Loris.Automations;
 
@@ -10,5 +12,5 @@ public record CompiledAutomation(
     IEvent Trigger,
     Func<IEventMessage, bool> TriggerFilter,
     IReadOnlyList<Func<IStateCache, bool>> Conditions,
-    IReadOnlyList<Func<CancellationToken, Task>> Actions
+    IReadOnlyList<Func<CancellationToken, Task<Result<IActionDto>>>> Actions
 ) { }

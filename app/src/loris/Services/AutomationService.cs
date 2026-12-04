@@ -8,6 +8,7 @@ using Loris.Events;
 using Loris.Logging;
 using Loris.Messages.Event;
 using Loris.Models;
+using Loris.Results;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -479,7 +480,7 @@ public sealed class AutomationService(
         }
     }
 
-    private Func<CancellationToken, Task> CompileAction(
+    private Func<CancellationToken, Task<Result<IActionDto>>> CompileAction(
         AutomationDto rule,
         IActionDto dto,
         LookupContext? lookup
