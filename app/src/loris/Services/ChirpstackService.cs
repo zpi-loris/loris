@@ -5,6 +5,7 @@ using Loris.Logging;
 using Loris.Models;
 using Loris.Protocol;
 using Loris.Results;
+using Loris.Results.Errors;
 
 namespace loris.Services;
 
@@ -14,7 +15,6 @@ public class ChirpstackService(
     DeviceService.DeviceServiceClient downlinkClient
 ) : IChirpstackService
 {
-    // TODO: consider logging
     private readonly ILogger<ChirpstackService> _logger = logger;
     private readonly IStateCache _stateCache = stateCache;
     private readonly DeviceService.DeviceServiceClient _downlinkClient = downlinkClient;
@@ -36,9 +36,17 @@ public class ChirpstackService(
 
     public Task<Result> AcceptAsync(Guid deviceId, CancellationToken ct = default)
     {
-        // TODO: consider what if cache miss
-        var devEui = _stateCache[deviceId];
-        return AcceptAsync(devEui, ct);
+        // guard for cache miss
+        try
+        {
+            var devEui = _stateCache[deviceId];
+            return AcceptAsync(devEui, ct);
+        }
+        catch (KeyNotFoundException)
+        {
+            _logger.UnknownDevice(deviceId);
+            return Task.FromResult(Result.Failure(DownlinkErrors.UnknownDevice(deviceId)));
+        }
     }
 
     public async Task<Result> CallFunctionAsync(
@@ -62,9 +70,17 @@ public class ChirpstackService(
 
     public Task<Result> CallFunctionAsync(Guid deviceId, Call call, CancellationToken ct = default)
     {
-        // TODO: consider what if cache miss
-        var devEui = _stateCache[deviceId];
-        return CallFunctionAsync(devEui, call, ct);
+        // guard for cache miss
+        try
+        {
+            var devEui = _stateCache[deviceId];
+            return CallFunctionAsync(devEui, call, ct);
+        }
+        catch (KeyNotFoundException)
+        {
+            _logger.UnknownDevice(deviceId);
+            return Task.FromResult(Result.Failure(DownlinkErrors.UnknownDevice(deviceId)));
+        }
     }
 
     public async Task<Result> DisconnectAsync(DevEui devEui, CancellationToken ct = default)
@@ -84,8 +100,16 @@ public class ChirpstackService(
 
     public Task<Result> DisconnectAsync(Guid deviceId, CancellationToken ct = default)
     {
-        // TODO: consider what if cache miss
-        var devEui = _stateCache[deviceId];
-        return DisconnectAsync(devEui, ct);
+        // guard for cache miss
+        try
+        {
+            var devEui = _stateCache[deviceId];
+            return DisconnectAsync(devEui, ct);
+        }
+        catch (KeyNotFoundException)
+        {
+            _logger.UnknownDevice(deviceId);
+            return Task.FromResult(Result.Failure(DownlinkErrors.UnknownDevice(deviceId)));
+        }
     }
 }

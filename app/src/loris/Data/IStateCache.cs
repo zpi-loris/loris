@@ -54,15 +54,24 @@ public interface IStateCache
     /// <summary>
     /// Retrieves the devEUI that is associated with the domain model DeviceId
     /// </summary>
+    /// <param name="DeviceId">The domain model DeviceId</param>
+    /// <returns>The devEUI associated with the domain model DeviceId</returns>
+    /// <exception cref="KeyNotFoundException">If the domain model DeviceId is not found in the cache</exception>
     public DevEui this[Guid DeviceId] { get; }
 
     /// <summary>
     /// Indexer allows to update/add or retrieve device domain model instance, represented by devEUI
     /// </summary>
+    /// <param name="devEui">The devEUI of the device</param>
+    /// <returns>The device domain model instance</returns>
+    /// <exception cref="KeyNotFoundException">If the devEUI is not found in the cache</exception>
     public Device this[DevEui devEui] { get; set; }
 
     /// <summary>
     /// Indexer allows to update/add or retrieve sensor domain model instance represented by devEUI and deviceSensorId
     /// </summary>
+    /// <param name="sensorMapping">The devEUI and deviceSensorId of the sensor</param>
+    /// <returns>The sensor domain model instance</returns>
+    /// <exception cref="KeyNotFoundException">If the devEUI and deviceSensorId mapping is not found in the cache</exception>
     public Models.Sensor this[(DevEui devEui, int deviceSensorId) sensorMapping] { get; set; }
 }
