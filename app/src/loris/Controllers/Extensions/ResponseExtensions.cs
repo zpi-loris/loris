@@ -72,7 +72,7 @@ public static class ResponseExtensions
         {
             var problem = controller.ProblemDetailsFactory.CreateProblemDetails(
                 controller.HttpContext,
-                statusCode: StatusCodes.Status400BadRequest,
+                statusCode: StatusCodes.Status422UnprocessableEntity,
                 title: "Validation failed",
                 detail: "There are rules with duplicate ID"
             );
@@ -92,7 +92,7 @@ public static class ResponseExtensions
         {
             var problem = controller.ProblemDetailsFactory.CreateProblemDetails(
                 controller.HttpContext,
-                statusCode: StatusCodes.Status400BadRequest,
+                statusCode: StatusCodes.Status422UnprocessableEntity,
                 title: "Validation failed",
                 detail: "One or more automation rules failed validation for its fields"
             );
