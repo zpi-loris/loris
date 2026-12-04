@@ -89,6 +89,7 @@ public class DeviceCallActionCompiler(
         LookupContext? lookup
     )
     {
+        var deviceId = lookup!.Get<Guid>(DEVICE_ID);
         Call call = new() { FunctionId = lookup!.Get<int>(DEVICE_FUNCTION_ID) };
 
         switch (lookup!.Get<FuncArgType>(FUNC_ARG_TYPE))
@@ -114,16 +115,14 @@ public class DeviceCallActionCompiler(
             call.WakeAfterSecs = dto.WakeAfter.Value;
         }
 
-        var deviceId = lookup!.Get<Guid>(DEVICE_ID);
-
-        // we capture the service in a local variable
-        // this way we avoid capturing 'this' in the lambda
-        var service = _chirpstackService;
-
-        // this is deferred call, so we use deviceId instead of DevEui
-        // so the automation always points to the correct device even if DevEui changes
-        return (token) => service.CallFunctionAsync(deviceId, call, token);
-
-        // TODO: consider catching the result and logging it, so we can see if the call failed
+        return CompileCall(deviceId, call, _chirpstackService);
     }
+
+    // this is deferred call, so we use deviceId instead of DevEui
+    // so the automation always points to the correct device even if DevEui changes
+    private static Func<CancellationToken, Task> CompileCall(
+        Guid deviceId,
+        Call call,
+        IChirpstackService service
+    ) => (token) => service.CallFunctionAsync(deviceId, call, token);
 }
