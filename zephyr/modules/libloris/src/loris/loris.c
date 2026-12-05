@@ -21,6 +21,8 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/lorawan/lorawan.h>
+#include <zephyr/pm/policy.h>
+#include <zephyr/pm/state.h>
 #include <zephyr/sleep.h>
 #include <zephyr/sys/min_heap.h>
 #include <zephyr/sys/slist.h>
