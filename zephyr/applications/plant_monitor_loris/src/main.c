@@ -18,8 +18,6 @@
 #include <zephyr/drivers/w1.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/lorawan/lorawan.h>
-#include <zephyr/pm/policy.h>
-#include <zephyr/pm/state.h>
 
 // Plant monitor
 #define LORAWAN_DEV_EUI { 0x2e, 0xf2, 0xc2, 0x3b, 0x9e, 0x78, 0x97, 0x74 }
@@ -73,24 +71,6 @@ static struct adc_sequence moisture_sensor_adc_seq = {
 };
 
 static const struct device* buzzer = DEVICE_DT_GET(DT_ALIAS(buzzer));
-
-#ifdef CONFIG_PM
-static void pm_lock_get() {
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_STANDBY, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
-}
-
-static void pm_lock_put() {
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_STANDBY, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
-}
-#endif
 
 void set_info_led(int8_t r_perc, int8_t g_perc, int8_t b_perc) {
 #ifdef CONFIG_USE_INFO_LED
@@ -238,14 +218,8 @@ result_t function_buzz_beep(void* v_msecs) {
     return ERROR;
   }
 
-#ifdef CONFIG_PM
-  pm_lock_get();
-#endif
   buzzer_beep(buzzer, msecs);
   k_sleep(K_MSEC(msecs));
-#ifdef CONFIG_PM
-  pm_lock_put();
-#endif
   return OK;
 }
 
