@@ -12,8 +12,6 @@
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/lorawan/lorawan.h>
-#include <zephyr/pm/policy.h>
-#include <zephyr/pm/state.h>
 
 LOG_MODULE_REGISTER(plant_irrigator, LOG_LEVEL_INF);
 
@@ -33,43 +31,6 @@ static const uint8_t RAMP_DOWN_DELAY_MSEC = 10;
 static const uint16_t ENSURE_PUMP_OFF_RETRY_MSECS = 500;
 static const uint8_t MAX_PWM_DUTY_PERC = 100;
 
-#ifdef CONFIG_PM
-static void pm_lock_get() {
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_STANDBY, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
-}
-
-static void pm_lock_put() {
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_STANDBY, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
-}
-#endif
-
-static bool is_pump_locked = false;
-static void lock_pump(void) {
-  if (!is_pump_locked) {
-#ifdef CONFIG_PM
-    pm_lock_get();
-#endif
-    is_pump_locked = true;
-  }
-}
-
-static void unlock_pump(void) {
-  if (is_pump_locked) {
-#ifdef CONFIG_PM
-    pm_lock_put();
-#endif
-    is_pump_locked = false;
-  }
-}
-
 bool set_power_duty_cycle(const struct pwm_dt_spec* pump, int32_t perc) {
   uint8_t perc_clamped = CLAMP(perc, 0, MAX_PWM_DUTY_PERC);
 
@@ -88,7 +49,6 @@ void ensure_pump_off(void) {
   while (true) {
     if (set_power_duty_cycle(&pump, 0)) {
       LOG_INF("Correctly turned off the pump.");
-      unlock_pump();
       return;
     }
 
@@ -101,7 +61,6 @@ void ensure_pump_off(void) {
 }
 
 bool turn_on(const struct pwm_dt_spec* pump) {
-  lock_pump();
   for (int i = 0; i <= MAX_PWM_DUTY_PERC; i++) {
     LOG_INF("Setting power to %d", i);
 
@@ -118,7 +77,6 @@ bool turn_on(const struct pwm_dt_spec* pump) {
 }
 
 bool turn_off(const struct pwm_dt_spec* pump) {
-  unlock_pump();
   for (int i = MAX_PWM_DUTY_PERC; i >= 0; i--) {
     LOG_INF("Setting power to %d", i);
 
