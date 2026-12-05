@@ -25,14 +25,14 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
 
         var device = await ctx
             .Devices.Where(d => d.DeviceStatus == DeviceStatus.ACTIVE)
-            .SingleOrDefaultAsync(d => d.FriendlyName == dto.DeviceName, cancellationToken);
+            .SingleOrDefaultAsync(d => d.FriendlyName == dto.DeviceFriendlyName, cancellationToken);
 
         if (device is null)
         {
             return BlockValidationResult.Failure([
                 new BlockError(
-                    nameof(dto.DeviceName),
-                    dto.DeviceName,
+                    nameof(dto.DeviceFriendlyName),
+                    dto.DeviceFriendlyName,
                     "There is no device with given Friendly Name"
                 ),
             ]);
@@ -49,7 +49,7 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
                 new BlockError(
                     nameof(dto.SensorName),
                     dto.SensorName,
-                    $"There is no sensor with given Friendly Name for device {dto.DeviceName}"
+                    $"[{dto.DeviceFriendlyName}] device does not have sensor called [{dto.SensorName}]"
                 ),
             ]);
         }
@@ -72,10 +72,12 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
             ]);
         }
 
-        var isValidValue = sensor.ValueType switch
+        var isValidValue = (sensor.ValueType, dto.Value) switch
         {
-            SensorValueType.Float => float.TryParse(dto.Value, out _),
-            SensorValueType.Int => int.TryParse(dto.Value, out _),
+            // float accepts int and float value types
+            (SensorValueType.Float, _) => true,
+            // int must be strictly int
+            (SensorValueType.Int, int val) => true,
             _ => false,
         };
 
@@ -84,7 +86,7 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
             return BlockValidationResult.Failure([
                 new BlockError(
                     nameof(dto.Value),
-                    dto.Value,
+                    dto.Value.ToString() ?? "",
                     $"Sensor accepts values of type: {sensor.ValueType}"
                 ),
             ]);
@@ -99,7 +101,7 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
         );
     }
 
-    protected override (IEvent Event, Func<IEventMessage, bool> Filter) Compile(
+    protected override (IEvent, TriggerFilterDelegate) Compile(
         SensorCrossedTriggerDto dto,
         LookupContext? lookup
     )
@@ -109,17 +111,19 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
 
         IEvent newEvent = new SensorEvent(sensorId);
 
-        Func<IEventMessage, bool> filter = valueType switch
+        var filter = valueType switch
         {
-            SensorValueType.Float => CreateFloatFilter(float.Parse(dto.Value), dto.TopBottom),
-            SensorValueType.Int => CreateIntFilter(int.Parse(dto.Value), dto.TopBottom),
+            // here we convert to flaot, from either float or int
+            SensorValueType.Float => CreateFloatFilter(Convert.ToSingle(dto.Value), dto.TopBottom),
+            // here we are certain it is an int
+            SensorValueType.Int => CreateIntFilter((int)dto.Value, dto.TopBottom),
             _ => static (_) => false,
         };
 
-        return (Event: newEvent, Filter: filter);
+        return (newEvent, filter);
     }
 
-    private static Func<IEventMessage, bool> CreateFloatFilter(float threshold, bool topBottom) =>
+    private static TriggerFilterDelegate CreateFloatFilter(float threshold, bool topBottom) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: { } prev, Current: var curr })
@@ -132,7 +136,7 @@ public class SensorCrossedTriggerCompiler(IDbContextFactory<LorisDbContext> ctxF
                 : prev.FloatVal <= threshold && curr.FloatVal > threshold;
         };
 
-    private static Func<IEventMessage, bool> CreateIntFilter(int threshold, bool topBottom) =>
+    private static TriggerFilterDelegate CreateIntFilter(int threshold, bool topBottom) =>
         (ival) =>
         {
             if (ival is not SensorEventMessage { Previous: { } prev, Current: var curr })

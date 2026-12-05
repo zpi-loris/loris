@@ -32,6 +32,9 @@ public partial class Function
     [JsonIgnore]
     public Device Device { get; set; } = null!;
 
+    [JsonIgnore]
+    public ICollection<Automation> Automations { get; } = [];
+
     //
     // Proto helpers
     //

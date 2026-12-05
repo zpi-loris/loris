@@ -1,0 +1,35 @@
+using System.Text.Json.Serialization;
+using Loris.Data;
+using Loris.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Loris.Automations;
+
+public abstract record DeviceBlockBase : IDeviceBlock
+{
+    [JsonPropertyName("device")]
+    public required string DeviceFriendlyName { get; set; }
+
+    private Device? _device = null;
+    private bool _cached = false;
+
+    public async Task<Device?> GetDeviceAsync(
+        LorisDbContext ctx,
+        CancellationToken cancellationToken
+    )
+    {
+        if (_cached)
+        {
+            return _device;
+        }
+
+        _device = await ctx
+            .Devices.AsNoTracking()
+            .Where(d => d.DeviceStatus == DeviceStatus.ACTIVE)
+            .SingleOrDefaultAsync(d => d.FriendlyName == DeviceFriendlyName, cancellationToken);
+
+        _cached = true;
+
+        return _device;
+    }
+}

@@ -1,12 +1,20 @@
+using Loris.Results;
+
 namespace Loris.Automations.Actions.Example;
 
 public class ExampleActionCompiler : ActionCompilerBase<ExampleActionDto>
 {
     // see Triggers/Example for full example
-    protected override Func<CancellationToken, Task> Compile(
-        ExampleActionDto dto,
-        LookupContext? lookup
-    ) => (token) => Task.Run(() => Console.WriteLine("This is an example action"), token);
+    protected override ActionDelegate Compile(ExampleActionDto dto, LookupContext? lookup) =>
+        (token) =>
+            Task.Run(
+                () =>
+                {
+                    Console.WriteLine("This is an example action");
+                    return Result.Success();
+                },
+                token
+            );
 
     // see Triggers/Example for full example
     protected override async Task<BlockValidationResult> ValidateAsync(

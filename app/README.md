@@ -2,6 +2,8 @@
 
 _loris_ backend app implemented using .NET with ASP.NET core framework
 
+## Automations
+
 # Development
 
 ## Requirements

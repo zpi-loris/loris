@@ -3,10 +3,10 @@ using Loris.Automations;
 using Loris.Automations.Actions;
 using Loris.Automations.Conditions;
 using Loris.Automations.Triggers;
+using Loris.Contracts.Automation;
 using Loris.Data;
 using Loris.Events;
 using Loris.Logging;
-using Loris.Messages.Event;
 using Loris.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +36,16 @@ public sealed class AutomationService(
         return automations.Select(a => AutomationDto.FromModel(a, _jsonOptions));
     }
 
+    public async Task<IEnumerable<AutomationLogResponse>> GetLogsAsync(
+        DateTime from,
+        DateTime to,
+        CancellationToken cancellationToken = default
+    ) =>
+        await _ctx
+            .AutomationLogs.Where(log => log.Time >= from && log.Time < to)
+            .Select(log => AutomationLogResponse.FromModel(log, _jsonOptions))
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<AutomationError>> ValidateAsync(
         IReadOnlyList<AutomationDto> rules,
         CancellationToken cancellationToken = default
@@ -57,7 +67,7 @@ public sealed class AutomationService(
 
     public async Task<IReadOnlyList<AutomationError>> ApplyAsync(
         IReadOnlyList<AutomationDto> rules,
-        bool force = false,
+        bool startup = false,
         CancellationToken cancellationToken = default
     )
     {
@@ -69,22 +79,33 @@ public sealed class AutomationService(
             )
             .ToList();
 
-        if (errors.Count > 0 && !force)
+        // early return when it's not a startup
+        // filter out errors otherwise
+        if (!startup && errors.Count > 0)
         {
             return errors;
         }
         else if (errors.Count > 0)
         {
-            // force is true,
-            // we want to apply valid rules only
-            FilterOutErrors(ref rules, ref validationResults, errors);
+            FilterOutErrors(errors, ref rules, ref validationResults);
         }
 
-        // saving is implemented using a transaction. If a cancellation
-        // is requested anytime during the method call, the rules are not replaced.
-        // The dbContext should throw itself, but just to be sure I will throw (if cancelled)
-        // again so the automations are not replaced in the runtime if the cancellation is requested
-        await SaveToDiskAsync(rules, cancellationToken);
+        if (!startup)
+        {
+            using var transaction = await _ctx.Database.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                var deleted = await _ctx.Automations.ExecuteDeleteAsync(cancellationToken);
+                await SaveAsync(rules, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                _logger.RulesReplacementSucceeded(deleted, rules.Count);
+            }
+            catch (Exception ex)
+            {
+                _logger.RulesReplacementFailed(ex);
+                throw;
+            }
+        }
 
         // compile and apply rules
         var automations = Compile(rules, validationResults);
@@ -96,20 +117,22 @@ public sealed class AutomationService(
     }
 
     private static void FilterOutErrors(
+        List<AutomationError> errors,
         ref IReadOnlyList<AutomationDto> rules,
-        ref List<AutomationValidationResult> validationResults,
-        List<AutomationError> errors
+        ref List<AutomationValidationResult> validationResults
     )
     {
-        var invalidAutomations = errors.Select(e => e.Id).ToHashSet();
+        var invalidIdsSet = errors.Select(error => error.Id).ToHashSet();
 
         var filteredRules = new List<AutomationDto>(rules.Count);
         var filteredResults = new List<AutomationValidationResult>(rules.Count);
 
-        // filter out the rules that have errors if force is true
+        // using errors filter out
+        // invalid rules
+        // validation results
         foreach (var (rule, result) in rules.Zip(validationResults))
         {
-            if (invalidAutomations.Contains(rule.Id))
+            if (invalidIdsSet.Contains(rule.Id))
             {
                 continue;
             }
@@ -134,7 +157,7 @@ public sealed class AutomationService(
             }
             list.Add(val);
 
-            _logger.TriggerIndexed(val.Name, val.Id, val.Trigger.GetType().Name);
+            _logger.TriggerIndexed(val.Name, val.AutomationId, val.Trigger.GetType().Name);
         }
         _index.Update(index);
     }
@@ -152,22 +175,22 @@ public sealed class AutomationService(
                 .Select(pair => CompileTrigger(rule, pair.First, pair.Second.Lookup));
             var conditions = rule
                 .Conditions.Zip(validation.Conditions)
-                .Select(pair => CompileCondition(rule, pair.First, pair.Second.Lookup))
-                .ToList();
+                .Select(pair => CompileCondition(rule, pair.First, pair.Second.Lookup));
             var actions = rule
                 .Actions.Zip(validation.Actions)
-                .Select(pair => CompileAction(rule, pair.First, pair.Second.Lookup))
-                .ToList();
+                .Select(pair => CompileAction(rule, pair.First, pair.Second.Lookup));
 
             automations.AddRange(
-                triggers.Select(trigger => new CompiledAutomation(
-                    rule.Id,
-                    rule.Name,
-                    trigger.Event,
-                    trigger.Filter,
-                    conditions,
-                    actions
-                ))
+                triggers.Select(
+                    (trigger, i) =>
+                        CompiledAutomation.FromCompiledRule(
+                            rule,
+                            compiledTrigger: trigger,
+                            triggeryKey: i,
+                            compiledConditions: conditions,
+                            compiledActions: actions
+                        )
+                )
             );
         }
 
@@ -274,21 +297,28 @@ public sealed class AutomationService(
 
         try
         {
-            // delete all rows from the table
             _ctx.Automations.RemoveRange(_ctx.Automations);
 
-            // serialize and track all the new rules
-            var automationModels = rules.Select(rule => new Automation
+            var automations = new List<Automation>();
+            foreach (var rule in rules)
             {
-                Name = rule.Name,
-                AutomationId = rule.Id,
-                Triggers = JsonSerializer.Serialize(rule.Triggers, _jsonOptions),
-                Conditions = JsonSerializer.Serialize(rule.Conditions, _jsonOptions),
-                Actions = JsonSerializer.Serialize(rule.Actions, _jsonOptions),
-            });
-            _ctx.Automations.AddRange(automationModels);
-            await _ctx.SaveChangesAsync(cancellationToken);
+                var automation = Automation.FromDto(rule, _jsonOptions);
+                foreach (var trigger in rule.Triggers)
+                {
+                    await AttachDeviceReferences(trigger, automation, cancellationToken);
+                }
+                foreach (var condition in rule.Conditions)
+                {
+                    await AttachDeviceReferences(condition, automation, cancellationToken);
+                }
+                foreach (var action in rule.Actions)
+                {
+                    await AttachDeviceReferences(action, automation, cancellationToken);
+                }
+            }
 
+            _ctx.Automations.AddRange(automations);
+            await _ctx.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception ex)
@@ -298,15 +328,93 @@ public sealed class AutomationService(
             // throw for the sake of the request
             throw;
         }
+    }
 
-        _logger.RulesReplacementSucceeded(deleted, rules.Count);
+    private async Task SaveAsync(
+        IReadOnlyList<AutomationDto> rules,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var automations = new List<Automation>();
+        foreach (var rule in rules)
+        {
+            var automation = Automation.FromDto(rule, _jsonOptions);
+            automations.Add(automation);
+            foreach (var trigger in rule.Triggers)
+            {
+                await AttachDeviceReferences(trigger, automation, cancellationToken);
+            }
+            foreach (var condition in rule.Conditions)
+            {
+                await AttachDeviceReferences(condition, automation, cancellationToken);
+            }
+            foreach (var action in rule.Actions)
+            {
+                await AttachDeviceReferences(action, automation, cancellationToken);
+            }
+        }
+
+        _ctx.Automations.AddRange(automations);
+        await _ctx.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task AttachDeviceReferences(
+        IAutomationBlock block,
+        Automation automation,
+        CancellationToken cancellationToken
+    )
+    {
+        if (block is ISensorBlock sensorBlock)
+        {
+            var sensor =
+                await sensorBlock.GetSensorAsync(_ctx, cancellationToken)
+                ?? throw new InvalidOperationException(
+                    $"Automation {automation.AutomationId} references sensor, but the {nameof(ISensorBlock)}.{nameof(ISensorBlock.GetSensorAsync)} returns null"
+                );
+            var trackedSensor = _ctx
+                .ChangeTracker.Entries<Sensor>()
+                .FirstOrDefault(e => e.Entity.SensorId == sensor.SensorId)
+                ?.Entity;
+            if (trackedSensor is not null)
+            {
+                automation.Sensors.Add(trackedSensor);
+            }
+            else
+            {
+                var stub = new Sensor { SensorId = sensor.SensorId };
+                _ctx.Attach(stub);
+                automation.Sensors.Add(stub);
+            }
+        }
+        if (block is IFunctionBlock functionBlock)
+        {
+            var function =
+                await functionBlock.GetFunctionAsync(_ctx, cancellationToken)
+                ?? throw new InvalidOperationException(
+                    $"Automation {automation.AutomationId} references function, but the {nameof(IFunctionBlock)}.{nameof(IFunctionBlock.GetFunctionAsync)} returns null"
+                );
+            var trackedFunction = _ctx
+                .ChangeTracker.Entries<Function>()
+                .FirstOrDefault(e => e.Entity.FunctionId == function.FunctionId)
+                ?.Entity;
+            if (trackedFunction is not null)
+            {
+                automation.Functions.Add(trackedFunction);
+            }
+            else
+            {
+                var stub = new Function { FunctionId = function.FunctionId };
+                _ctx.Attach(stub);
+                automation.Functions.Add(stub);
+            }
+        }
     }
 
     // ========================================================================
     // COMPILING SERVICE HELPERS
     // ========================================================================
 
-    private (IEvent Event, Func<IEventMessage, bool> Filter) CompileTrigger(
+    private (IEvent, TriggerFilterDelegate) CompileTrigger(
         AutomationDto rule,
         ITriggerDto dto,
         LookupContext? lookup
@@ -334,7 +442,7 @@ public sealed class AutomationService(
         }
     }
 
-    private Func<IStateCache, bool> CompileCondition(
+    private ConditionDelegate CompileCondition(
         AutomationDto rule,
         IConditionDto dto,
         LookupContext? lookup
@@ -367,11 +475,7 @@ public sealed class AutomationService(
         }
     }
 
-    private Func<CancellationToken, Task> CompileAction(
-        AutomationDto rule,
-        IActionDto dto,
-        LookupContext? lookup
-    )
+    private ActionDelegate CompileAction(AutomationDto rule, IActionDto dto, LookupContext? lookup)
     {
         _logger.CompilingBlock("Action", dto.ServiceKey, rule.Name, rule.Id);
 

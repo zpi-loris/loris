@@ -3,5 +3,7 @@ using Loris.Messages.Event;
 
 namespace Loris.Automations.Triggers;
 
+public delegate bool TriggerFilterDelegate(IEventMessage message);
+
 public interface ITriggerCompiler
-    : IAutomationBlockCompiler<ITriggerDto, (IEvent Event, Func<IEventMessage, bool> Filter)> { }
+    : IAutomationBlockCompiler<ITriggerDto, (IEvent, TriggerFilterDelegate)> { }
