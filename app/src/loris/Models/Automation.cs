@@ -3,6 +3,7 @@ using Loris.Automations;
 using Loris.Automations.Actions;
 using Loris.Automations.Conditions;
 using Loris.Automations.Triggers;
+using Loris.Extensions;
 
 namespace Loris.Models;
 
@@ -35,4 +36,14 @@ public class Automation
             Conditions = dto.KeySerializeConditions(options),
             Actions = dto.KeySerializeActions(options),
         };
+
+    public KeyValuePair<int, ITriggerDto>[] DeserializeTriggers(JsonSerializerOptions options) =>
+        Triggers.FromDbJson<KeyValuePair<int, ITriggerDto>[]>(options);
+
+    public KeyValuePair<int, IConditionDto>[] DeserializeConditions(
+        JsonSerializerOptions options
+    ) => Conditions.FromDbJson<KeyValuePair<int, IConditionDto>[]>(options);
+
+    public KeyValuePair<int, IActionDto>[] DeserializeActions(JsonSerializerOptions options) =>
+        Actions.FromDbJson<KeyValuePair<int, IActionDto>[]>(options);
 }

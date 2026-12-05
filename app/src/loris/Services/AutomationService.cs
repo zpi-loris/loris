@@ -3,6 +3,7 @@ using Loris.Automations;
 using Loris.Automations.Actions;
 using Loris.Automations.Conditions;
 using Loris.Automations.Triggers;
+using Loris.Contracts.Automation;
 using Loris.Data;
 using Loris.Events;
 using Loris.Logging;
@@ -34,6 +35,16 @@ public sealed class AutomationService(
         var automations = await _ctx.Automations.ToListAsync(cancellationToken);
         return automations.Select(a => AutomationDto.FromModel(a, _jsonOptions));
     }
+
+    public async Task<IEnumerable<AutomationLogResponse>> GetLogsAsync(
+        DateTime from,
+        DateTime to,
+        CancellationToken cancellationToken = default
+    ) =>
+        await _ctx
+            .AutomationLogs.Where(log => log.Time >= from && log.Time < to)
+            .Select(log => AutomationLogResponse.FromModel(log, _jsonOptions))
+            .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<AutomationError>> ValidateAsync(
         IReadOnlyList<AutomationDto> rules,
