@@ -39,7 +39,7 @@ int main(void) {
 
   k_timer_start(&sample_timer, K_USEC(period_usec), K_USEC(period_usec));
 
-  LOG_INF("COUNTER,UPTIME [us],V_SHUNT [mV],V_BUS[V],CURRENT [mA],POWER [W]");
+  LOG_INF("COUNTER,UPTIME [us],V_SHUNT [mV],V_BUS [V],CURRENT [A],POWER [W]");
 
   int rc;
   uint64_t ctr = 0;
