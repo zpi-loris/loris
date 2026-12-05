@@ -1,17 +1,22 @@
+using System.Threading.Channels;
 using Loris.Automations;
 using Loris.Data;
 using Loris.Logging;
+using Loris.Messages.Database;
 using Loris.Messages.Event;
+using Loris.Results;
 
 namespace Loris.Channels;
 
 public class EventChannelHandler(
     ILogger<EventChannelHandler> logger,
+    ChannelWriter<IDbWriteMessage> dbWriteChannelWriter,
     IAutomationIndex index,
     IStateCache stateCache
 ) : IEventChannelHandler
 {
     private readonly ILogger<EventChannelHandler> _logger = logger;
+    private readonly ChannelWriter<IDbWriteMessage> _dbWriteChannel = dbWriteChannelWriter;
     private readonly IAutomationIndex _index = index;
     private readonly IStateCache _stateCache = stateCache;
 
@@ -19,18 +24,39 @@ public class EventChannelHandler(
     {
         _logger.EventReceived(message);
 
-        if (!_index.TryGet(message.Event, out var automations))
+        if (!_index.TryGet(message.Event, out var compiled))
             return;
 
-        var filtered = automations.Where(a => MatchesTrigger(a, message)).Where(MatchesConditions);
+        var filtered = compiled.Where(a => MatchesTrigger(a, message));
 
-        foreach (var automation in filtered)
+        foreach (var single in filtered)
         {
-            foreach (var (key, action) in automation.Actions)
+            if (!MatchesConditions(single, out var keyMetList))
+            {
+                _logger.AutomationConditionsNotMet(single.AutomationId, single.Name);
+                await SaveAutomationLogs(single, keyMetList, actionsResults: null);
+
+                // abort this automation
+                continue;
+            }
+
+            _logger.AutomationConditionsMet(single.AutomationId, single.Name);
+
+            var results = new Dictionary<int, Result>(single.Actions.Count);
+            foreach (var (key, action) in single.Actions)
             {
                 var result = await action(stoppingToken);
-                // TODO: handle result
+                if (!result.IsSuccess)
+                {
+                    _logger.AutomationActionFailed(single.AutomationId, single.Name, key, result);
+                }
+                else
+                {
+                    _logger.AutomationActionSucceeded(single.AutomationId, single.Name, key);
+                }
+                results.Add(key, result);
             }
+            await SaveAutomationLogs(single, keyMetList, results);
         }
     }
 
@@ -43,15 +69,34 @@ public class EventChannelHandler(
         return true;
     }
 
-    private bool MatchesConditions(CompiledAutomation automation)
+    private bool MatchesConditions(CompiledAutomation automation, out Dictionary<int, bool> keyMet)
     {
-        if (automation.Conditions.All(cond => cond.Value(_stateCache)))
+        var matches = true;
+        var dict = new Dictionary<int, bool>(automation.Conditions.Count);
+        foreach (var (key, condition) in automation.Conditions)
         {
-            _logger.AutomationConditionsMet(automation.AutomationId, automation.Name);
-            return true;
+            var met = condition(_stateCache);
+            matches = matches && met;
+            dict.Add(key, met);
         }
+        keyMet = dict;
+        return matches;
+    }
 
-        _logger.AutomationConditionsNotMet(automation.AutomationId, automation.Name);
-        return false;
+    private async Task SaveAutomationLogs(
+        CompiledAutomation compiled,
+        Dictionary<int, bool> conditionsMet,
+        Dictionary<int, Result>? actionsResults
+    )
+    {
+        await _dbWriteChannel.WriteAsync(
+            new AutomationLogWriteMessage
+            {
+                AutomationId = compiled.AutomationId,
+                TriggerKey = compiled.TriggerKey,
+                ConditionsMet = conditionsMet,
+                ActionsResults = actionsResults,
+            }
+        );
     }
 }

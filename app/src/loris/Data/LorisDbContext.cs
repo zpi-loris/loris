@@ -23,6 +23,8 @@ public partial class LorisDbContext : IdentityDbContext<User, UserRole, Guid>
 
     public virtual DbSet<Automation> Automations { get; set; }
 
+    public virtual DbSet<AutomationLog> AutomationLogs { get; set; }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
         optionsBuilder
             .UseNpgsql(options =>

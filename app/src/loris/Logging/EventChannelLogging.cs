@@ -1,4 +1,5 @@
 using Loris.Messages.Event;
+using Loris.Results;
 
 namespace Loris.Logging;
 
@@ -39,5 +40,30 @@ public static partial class EventChannelLogging
         this ILogger logger,
         Guid id,
         string name
+    );
+
+    [LoggerMessage(
+        EventId = 4004,
+        Level = LogLevel.Information,
+        Message = "Automation {Id} {Name} action {ActionKey} succeeded"
+    )]
+    public static partial void AutomationActionSucceeded(
+        this ILogger logger,
+        Guid id,
+        string name,
+        int actionKey
+    );
+
+    [LoggerMessage(
+        EventId = 4005,
+        Level = LogLevel.Warning,
+        Message = "Automation {Id} {Name} action {ActionKey} failed with result: {Result}"
+    )]
+    public static partial void AutomationActionFailed(
+        this ILogger logger,
+        Guid id,
+        string name,
+        int actionKey,
+        Result result
     );
 }
