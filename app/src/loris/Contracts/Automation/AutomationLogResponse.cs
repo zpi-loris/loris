@@ -7,7 +7,7 @@ using Loris.Models;
 
 namespace Loris.Contracts.Automation;
 
-public class AutomationLogResponse
+public record AutomationLogResponse
 {
     public ITriggerDto Trigger { get; set; } = null!;
 
