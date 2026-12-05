@@ -16,6 +16,18 @@
   };
 };
 
+&spi2 {
+  status = "disabled";
+};
+
+&i2c0 {
+  status = "disabled";
+};
+
+&rtc_timer {
+  status = "okay";
+  wakeup-source;
+};
 
 &adc0 {
     status = "okay";
