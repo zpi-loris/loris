@@ -107,8 +107,6 @@ if (app.Environment.IsDevelopment())
     app.UseCors(CorsConfig.DevPolicy);
 }
 
-app.UseCors(CorsConfig.LocalhostFrontendPolicy);
-
 app.UseAuthentication();
 
 app.UseAuthorization();
