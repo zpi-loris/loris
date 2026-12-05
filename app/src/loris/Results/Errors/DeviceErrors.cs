@@ -80,5 +80,29 @@ public static class DeviceErrors
         Error.Invalid("Devices.InvalidSubstituteKey", $"Device substitute key: {key} is invalid");
 
     public static Error UnknownStatus(string device) =>
-        new("Devices.UnknownStatus", $"Device {device} has an unknown status.", ErrorType.Failure);
+        Error.Failure("Devices.UnknownStatus", $"Device {device} has an unknown status.");
+
+    public static Error DisconnectNotActive(string device) =>
+        Error.Conflict(
+            "Devices.DisconnectNotActive",
+            $"Device  {device} can't be disconnected because it is not active"
+        );
+
+    public static Error DisconnectInAutomation(string device, params string[] automation) =>
+        Error.Conflict(
+            "Devices.InAutomation",
+            $"Device {device} can't be disconnected because it is referenced by an automation(s) {string.Join(',', automation)}"
+        );
+
+    public static Error DeleteInAutomation(string device, params string[] automation) =>
+        Error.Conflict(
+            "Devices.InAutomation",
+            $"Device {device} can't be deleted because it is referenced by an automation(s) {string.Join(',', automation)}"
+        );
+
+    public static Error DeleteActive(string device) =>
+        Error.Conflict(
+            "Devices.DeleteActive",
+            $"Device {device} can't be deleted because it's active"
+        );
 }

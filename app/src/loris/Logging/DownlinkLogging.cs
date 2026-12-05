@@ -24,4 +24,12 @@ public static partial class DownlinkLogging
         DevEui devEui,
         Downlink downlink
     );
+
+    [LoggerMessage(
+        EventId = 6003,
+        EventName = nameof(UnknownDevice),
+        Level = LogLevel.Warning,
+        Message = "Device Id {deviceId} not found in cache, cannot send downlink"
+    )]
+    public static partial void UnknownDevice(this ILogger logger, Guid deviceId);
 }

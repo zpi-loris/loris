@@ -53,7 +53,7 @@ public class TimeConditionCompiler : ConditionCompilerBase<TimeConditionDto>
         return lookup;
     }
 
-    protected override Func<IStateCache, bool> Compile(TimeConditionDto dto, LookupContext? lookup)
+    protected override ConditionDelegate Compile(TimeConditionDto dto, LookupContext? lookup)
     {
         lookup!.TryGet<TimeMap>(AFTER, out var timeAfter);
         lookup!.TryGet<TimeMap>(BEFORE, out var timeBefore);

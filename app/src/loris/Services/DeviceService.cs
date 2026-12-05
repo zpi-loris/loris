@@ -1,4 +1,7 @@
 using System.Linq.Expressions;
+using System.Text.Json;
+using Loris.Automations;
+using Loris.Automations.Triggers;
 using Loris.Contracts.Device;
 using Loris.Data;
 using Loris.Logging;
@@ -6,7 +9,9 @@ using Loris.Models;
 using Loris.Results;
 using Loris.Results.Errors;
 using loris.Services;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Loris.Services;
 
@@ -14,13 +19,15 @@ public class DeviceService(
     ILogger<DeviceService> logger,
     LorisDbContext ctx,
     IStateCache stateCache,
-    IChirpstackService chirpstackService
+    IChirpstackService chirpstackService,
+    IOptions<JsonOptions> jsonOptions
 ) : IDeviceService
 {
     private readonly ILogger<DeviceService> _logger = logger;
     private readonly LorisDbContext _ctx = ctx;
     private readonly IStateCache _stateCache = stateCache;
     private readonly IChirpstackService _chirpstackService = chirpstackService;
+    private readonly JsonSerializerOptions _jsonOptions = jsonOptions.Value.JsonSerializerOptions;
 
     public async Task<Result<IEnumerable<DeviceDetailsResponse>>> ListDevicesAsync(
         List<DeviceStatus> statusFilterList,
@@ -97,7 +104,7 @@ public class DeviceService(
         {
             return DeviceErrors.NotFound(devEui);
         }
-        return await RenameAsync(device, newName, ct);
+        return await RenameDeviceAsync(device, newName, ct);
     }
 
     public async Task<Result<DeviceResponse>> RenameAsync(
@@ -111,7 +118,7 @@ public class DeviceService(
         {
             return DeviceErrors.NotFound(name);
         }
-        return await RenameAsync(device, newName, ct);
+        return await RenameDeviceAsync(device, newName, ct);
     }
 
     public async Task<Result<DeviceResponse>> RenameAsync(
@@ -125,10 +132,10 @@ public class DeviceService(
         {
             return DeviceErrors.NotFound(deviceId);
         }
-        return await RenameAsync(device, newName, ct);
+        return await RenameDeviceAsync(device, newName, ct);
     }
 
-    private async Task<Result<DeviceResponse>> RenameAsync(
+    private async Task<Result<DeviceResponse>> RenameDeviceAsync(
         Device device,
         string newName,
         CancellationToken ct
@@ -139,11 +146,37 @@ public class DeviceService(
         {
             return DeviceErrors.FriendlyNameTaken(newName);
         }
+
+        // we find all automations that reference the device, and
+        // use the IDeviceBlock interface to rename the device used
+        var automations = await GetDeviceAutomationsAsync(device, ct);
+        var pairs = automations.Select(a =>
+            (Model: a, Dto: AutomationDto.FromModel(a, _jsonOptions))
+        );
+        foreach (var (automation, dto) in pairs)
+        {
+            var blocks = dto
+                .Triggers.OfType<IDeviceBlock>()
+                .Concat(dto.Conditions.OfType<IDeviceBlock>())
+                .Concat(dto.Actions.OfType<IDeviceBlock>())
+                .Where(block => block.DeviceFriendlyName == device.FriendlyName);
+            foreach (var block in blocks)
+            {
+                block.DeviceFriendlyName = newName;
+            }
+            automation.Triggers = dto.KeySerializeTriggers(_jsonOptions);
+            automation.Conditions = dto.KeySerializeConditions(_jsonOptions);
+            automation.Actions = dto.KeySerializeActions(_jsonOptions);
+        }
+
+        // rename actual device
         var oldName = device.FriendlyName;
         device.FriendlyName = newName;
+
         await _ctx.SaveChangesAsync(ct);
         _stateCache[device.DevEui] = device;
         _logger.DeviceRenamed(device.DeviceId, oldName, newName);
+
         return DeviceResponse.FromModel(device);
     }
 
@@ -232,7 +265,7 @@ public class DeviceService(
         var device = await _ctx.Devices.SingleOrDefaultAsync(d => d.DeviceId == deviceId, ct);
         return device is null
             ? DeviceErrors.NotFound(deviceId)
-            : await DisconnectAsync(device, force, ct);
+            : await DisconnectDeviceAsync(device, force, ct);
     }
 
     public async Task<Result<DeviceResponse>> DisconnectAsync(
@@ -254,7 +287,7 @@ public class DeviceService(
         }
         return device is null
             ? DeviceErrors.NotFound(devEui)
-            : await DisconnectAsync(device, force, ct);
+            : await DisconnectDeviceAsync(device, force, ct);
     }
 
     public async Task<Result<DeviceResponse>> DisconnectAsync(
@@ -266,33 +299,29 @@ public class DeviceService(
         var device = await _ctx.Devices.SingleOrDefaultAsync(d => d.FriendlyName == name, ct);
         return device is null
             ? DeviceErrors.NotFound(name)
-            : await DisconnectAsync(device, force, ct);
+            : await DisconnectDeviceAsync(device, force, ct);
     }
 
-    private async Task<Result<DeviceResponse>> DisconnectAsync(
+    private async Task<Result<DeviceResponse>> DisconnectDeviceAsync(
         Device device,
         bool force,
         CancellationToken ct
     )
     {
-        return (device.DeviceStatus, force) switch
+        var inAutomations = await GetDeviceAutomationsAsync(device, ct);
+        if (!force && inAutomations.Count > 0)
         {
-            (DeviceStatus.ACTIVE, _) => await DisconnectDeviceAsync(device, ct),
-            (_, true) => await DisconnectDeviceAsync(device, ct),
-            (DeviceStatus.PENDING, false) => DeviceErrors.Pending(device.FriendlyName),
-            (DeviceStatus.IGNORED, false) => DeviceErrors.PendingButIgnored(device.FriendlyName),
-            (DeviceStatus.DISCONNECTED, false) => DeviceErrors.AlreadyDisconnected(
-                device.FriendlyName
-            ),
-            _ => DeviceErrors.UnknownStatus(device.FriendlyName),
-        };
-    }
+            return DeviceErrors.DisconnectInAutomation(
+                device.FriendlyName,
+                [.. inAutomations.Select(a => a.AutomationId.ToString())]
+            );
+        }
 
-    private async Task<Result<DeviceResponse>> DisconnectDeviceAsync(
-        Device device,
-        CancellationToken ct
-    )
-    {
+        if (!force && device.DeviceStatus != DeviceStatus.ACTIVE)
+        {
+            return DeviceErrors.DisconnectNotActive(device.FriendlyName);
+        }
+
         var downlinkResult = await _chirpstackService.DisconnectAsync(device.DevEui, ct);
         if (downlinkResult.IsFailure)
         {
@@ -608,9 +637,17 @@ public class DeviceService(
 
     private async Task<Result> DeleteDeviceAsync(Device device, bool force, CancellationToken ct)
     {
+        var inAutomations = await GetDeviceAutomationsAsync(device, ct);
+        if (!force && inAutomations.Count > 0)
+        {
+            return DeviceErrors.DeleteInAutomation(
+                device.FriendlyName,
+                [.. inAutomations.Select(a => a.AutomationId.ToString())]
+            );
+        }
         if (!force && device.DeviceStatus == DeviceStatus.ACTIVE)
         {
-            return DeviceErrors.Active(device.FriendlyName);
+            return DeviceErrors.DeleteActive(device.FriendlyName);
         }
         else if (device.DeviceStatus == DeviceStatus.ACTIVE)
         {
@@ -623,5 +660,28 @@ public class DeviceService(
 
         await ExecuteDeleteAsync(device);
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Return automations that reference the device either by sensor or function.<br/>
+    /// <b>Results are tracked by the DbContext</b>
+    /// </summary>
+    private async Task<IReadOnlyList<Automation>> GetDeviceAutomationsAsync(
+        Device device,
+        CancellationToken ct
+    ) =>
+        await _ctx
+            .Automations.Where(a => a.Functions.Any(f => f.DeviceId == device.DeviceId))
+            .Union(_ctx.Automations.Where(a => a.Sensors.Any(s => s.DeviceId == device.DeviceId)))
+            .ToListAsync(ct);
+
+    private static TBlock RenameDeviceInBlock<TBlock>(TBlock block, string deviceFriendlyName)
+        where TBlock : IAutomationBlock
+    {
+        if (block is IDeviceBlock deviceBlock)
+        {
+            deviceBlock.DeviceFriendlyName = deviceFriendlyName;
+        }
+        return block;
     }
 }

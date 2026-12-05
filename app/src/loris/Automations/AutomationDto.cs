@@ -16,20 +16,38 @@ public record AutomationDto(
 {
     public static AutomationDto FromModel(Automation model, JsonSerializerOptions options)
     {
-        // override the options, because apparently postgres
-        // is saving the json field in a random order, and polymorphic
-        // deserialization need "$type" as the first field, otherwise it throws an exception
-        var jsonOptions = new JsonSerializerOptions(options)
-        {
-            AllowOutOfOrderMetadataProperties = true,
-        };
-
         return new AutomationDto(
             model.AutomationId,
             model.Name,
-            JsonSerializer.Deserialize<ITriggerDto[]>(model.Triggers, jsonOptions)!,
-            JsonSerializer.Deserialize<IConditionDto[]>(model.Conditions, jsonOptions)!,
-            JsonSerializer.Deserialize<IActionDto[]>(model.Actions, jsonOptions)!
+            model
+                .DeserializeTriggers(options)
+                .OrderBy(kv => kv.Key)
+                .Select(kv => kv.Value)
+                .ToList(),
+            model
+                .DeserializeConditions(options)
+                .OrderBy(kv => kv.Key)
+                .Select(kv => kv.Value)
+                .ToList(),
+            model.DeserializeActions(options).OrderBy(kv => kv.Key).Select(kv => kv.Value).ToList()
         );
     }
+
+    public string KeySerializeTriggers(JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(
+            Triggers.Select((trigger, i) => KeyValuePair.Create(i, trigger)),
+            options
+        );
+
+    public string KeySerializeConditions(JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(
+            Conditions.Select((cond, i) => KeyValuePair.Create(i, cond)),
+            options
+        );
+
+    public string KeySerializeActions(JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(
+            Actions.Select((action, i) => KeyValuePair.Create(i, action)),
+            options
+        );
 }

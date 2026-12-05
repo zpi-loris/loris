@@ -66,7 +66,7 @@ public class ExamppleTriggerCompiler : TriggerCompilerBase<ExampleTriggerDto>
         // return ValidationResult.Success();
     }
 
-    protected override (IEvent Event, Func<IEventMessage, bool> Filter) Compile(
+    protected override (IEvent, TriggerFilterDelegate) Compile(
         ExampleTriggerDto dto,
         LookupContext? lookup
     )
@@ -79,7 +79,7 @@ public class ExamppleTriggerCompiler : TriggerCompilerBase<ExampleTriggerDto>
         IEvent newEvent = new SensorEvent(sensorId);
 
         // create triggerFilter delegate, to filter the IEventMessage
-        Func<IEventMessage, bool> filter = (ival) =>
+        TriggerFilterDelegate filter = (ival) =>
         {
             if (ival is SensorEventMessage eventMessage)
             {
@@ -89,6 +89,6 @@ public class ExamppleTriggerCompiler : TriggerCompilerBase<ExampleTriggerDto>
         };
 
         // return compiled
-        return (Event: newEvent, Filter: filter);
+        return (newEvent, filter);
     }
 }

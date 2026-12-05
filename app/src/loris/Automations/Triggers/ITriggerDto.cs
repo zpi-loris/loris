@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Loris.Automations.Triggers.Example;
+using Loris.Automations.Triggers.Sensor;
 using Loris.Automations.Triggers.SensorCrossed;
 using Loris.Automations.Triggers.Time;
 
@@ -12,6 +13,7 @@ namespace Loris.Automations.Triggers;
     typeof(SensorCrossedTriggerDto),
     typeDiscriminator: SensorCrossedTriggerDto.Discriminator
 )]
+[JsonDerivedType(typeof(SensorTriggerDto), typeDiscriminator: SensorTriggerDto.Discriminator)]
 public interface ITriggerDto : IAutomationBlock
 {
     [JsonIgnore]

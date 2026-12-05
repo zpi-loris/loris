@@ -72,13 +72,13 @@ public static class ResponseExtensions
         {
             var problem = controller.ProblemDetailsFactory.CreateProblemDetails(
                 controller.HttpContext,
-                statusCode: StatusCodes.Status400BadRequest,
+                statusCode: StatusCodes.Status422UnprocessableEntity,
                 title: "Validation failed",
                 detail: "There are rules with duplicate ID"
             );
             var automationProblem = new AutomationProblemDetails(problem)
             {
-                InvalidRules = [.. duplicates.Select(r => new InvalidRule(r.Id, r.Name))],
+                InvalidRules = [.. duplicates.Select(r => new InvalidRule(r.Id, r.Name, []))],
             };
 
             return new ObjectResult(automationProblem)
@@ -92,7 +92,7 @@ public static class ResponseExtensions
         {
             var problem = controller.ProblemDetailsFactory.CreateProblemDetails(
                 controller.HttpContext,
-                statusCode: StatusCodes.Status400BadRequest,
+                statusCode: StatusCodes.Status422UnprocessableEntity,
                 title: "Validation failed",
                 detail: "One or more automation rules failed validation for its fields"
             );
