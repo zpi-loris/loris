@@ -78,7 +78,7 @@ public static class ResponseExtensions
             );
             var automationProblem = new AutomationProblemDetails(problem)
             {
-                InvalidRules = [.. duplicates.Select(r => new InvalidRule(r.Id, r.Name))],
+                InvalidRules = [.. duplicates.Select(r => new InvalidRule(r.Id, r.Name, []))],
             };
 
             return new ObjectResult(automationProblem)
