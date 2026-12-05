@@ -11,26 +11,9 @@
 
 #include "loris/lorawan.h"
 #include "loris/nvs.h"
+#include "loris/pm.h"
 
 LOG_MODULE_REGISTER(loris_lw, LOG_LEVEL_DBG);
-
-#ifdef CONFIG_PM
-static void pm_lock_get() {
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_STANDBY, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
-}
-
-static void pm_lock_put() {
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_STANDBY, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
-}
-#endif
 
 static lr_lw_result_t join(
     const struct lorawan_join_config* cfg,
@@ -63,12 +46,13 @@ static lr_lw_result_t join(
   LOG_INF("LoRaWAN started");
 
 #ifdef CONFIG_PM
-  pm_lock_get();
+  lr_pm_lock_get();
 #endif
   ret = lorawan_join(cfg);
 #ifdef CONFIG_PM
-  pm_lock_put();
+  lr_pm_lock_put();
 #endif
+
   if (ret < 0) {
     LOG_WRN("Joining failed: %d", ret);
     return LR_LW_ERR_JOIN_FAILED;
@@ -180,11 +164,11 @@ lr_lw_result_t lr_lw_send(
 ) {
   LOG_DBG("Sending data of size %u", size);
 #ifdef CONFIG_PM
-  pm_lock_get();
+  lr_pm_lock_get();
 #endif
   int ret = lorawan_send(port, data, size, type);
 #ifdef CONFIG_PM
-  pm_lock_put();
+  lr_pm_lock_put();
 #endif
 
   if (ret == -EAGAIN || ret == -ECONNREFUSED) {
@@ -250,10 +234,8 @@ lr_lw_result_t lr_lw_set_datarate(enum lorawan_datarate dr) {
   int ret = lorawan_set_datarate(dr);
 
   if (ret == -EINVAL) {
-    LOG_WRN(
-        "Setting datarate failed"
-        " - invalid datarate for the region or ADR enabled"
-    );
+    LOG_WRN("Setting datarate failed"
+            " - invalid datarate for the region or ADR enabled");
     return LR_LW_INVALID_DATARATE_OR_ADR_ENABLED;
   }
 
