@@ -1,9 +1,6 @@
 #ifndef LORIS_PM_H
 #define LORIS_PM_H
 
-#include <zephyr/pm/policy.h>
-#include <zephyr/pm/state.h>
-
 #ifdef CONFIG_PM
 /*
  * @brief Takes the power management lock which prevents the device from going
