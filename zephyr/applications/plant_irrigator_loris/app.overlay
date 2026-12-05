@@ -16,6 +16,11 @@
   };
 };
 
+&rtc_timer {
+  status = "okay";
+  wakeup-source;
+};
+
 &pinctrl {
   mcpwm0_default: mcpwm0_default {
     group1 {
