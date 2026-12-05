@@ -94,3 +94,21 @@ export interface SensorReadingResponse {
     time?: IsoDateTime;
     value?: ReadingValue;
 }
+
+export interface LoginRequest {
+    username: string;
+    password: string;
+}
+
+export interface LoginResponse {
+    token: string;
+    expiresAt: IsoDateTime;
+}
+
+export type UserRole = 'admin' | 'viewer';
+
+export interface UserResponse {
+    userId: Uuid;
+    username: string;
+    role: UserRole;
+}

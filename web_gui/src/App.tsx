@@ -5,6 +5,7 @@ import { theme } from "./theme.tsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ModalsProvider } from "@mantine/modals";
 import { Notifications } from "@mantine/notifications";
+import { AuthProvider } from "./auth/AuthProvider.tsx";
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -22,7 +23,9 @@ function App() {
           <MantineProvider theme={theme} defaultColorScheme="light">
               <ModalsProvider>
                   <Notifications position='top-right' />
-                  <RouterProvider router={router} />
+                  <AuthProvider>
+                      <RouterProvider router={router} />
+                  </AuthProvider>
               </ModalsProvider>
           </MantineProvider>
       </QueryClientProvider>
