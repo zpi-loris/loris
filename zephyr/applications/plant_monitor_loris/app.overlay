@@ -35,7 +35,6 @@
 
 &pinctrl {
   ledc0_default: ledc0_default {
-    // function led green
     group1 {
       pinmux =
         <LEDC_CH0_GPIO22>, // fn-led-green
@@ -51,9 +50,12 @@
         <LEDC_CH3_GPIO15>, // info-led-red
         <LEDC_CH4_GPIO2>, // info-led-green
         <LEDC_CH5_GPIO4>; // info-led-blue
-      output-enable;
+        output-enable;
+        bias-pull-down;
+        sleep-hold-en;
     };
   };
+
 };
 
 &ledc0 {

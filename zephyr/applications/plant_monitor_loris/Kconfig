@@ -1,0 +1,13 @@
+menu "Plant monitor"
+
+config USE_INFO_LED
+  bool "Enable using info LED"
+  default n
+  help 
+    Enables the info LED that indicated different actions and processes.
+    Consumes additional energy and might be worth leaving out when energy
+    saving is important.
+
+endmenu
+
+source "Kconfig.zephyr"

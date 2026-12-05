@@ -8,7 +8,6 @@
 #include "loris/models/capabilities.h"
 #include "loris/models/function.h"
 #include "loris/models/report.h"
-#include "loris/nvs.h"
 
 #include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/buzzer.h>
@@ -74,9 +73,15 @@ static struct adc_sequence moisture_sensor_adc_seq = {
 static const struct device* buzzer = DEVICE_DT_GET(DT_ALIAS(buzzer));
 
 void set_info_led(int8_t r_perc, int8_t g_perc, int8_t b_perc) {
+#ifdef CONFIG_USE_INFO_LED
   r_perc = CLAMP(r_perc, 0, 100);
   g_perc = CLAMP(g_perc, 0, 100);
   b_perc = CLAMP(b_perc, 0, 100);
+#else
+  r_perc = 0;
+  g_perc = 0;
+  b_perc = 0;
+#endif
   led_set_brightness_dt(&info_led_red, r_perc);
   led_set_brightness_dt(&info_led_green, g_perc);
   led_set_brightness_dt(&info_led_blue, b_perc);
@@ -99,11 +104,13 @@ bool read_temp(const struct device* dev, struct sensor_value* out) {
 
 result_t report_soil_temp(report_t* out, sensor_t* sensor) {
   LOG_INF("Reporting soil temperature");
+  set_info_led(0, 80, 0);
 
   struct sensor_value sensor_value;
   float value;
   if (!read_temp(soil_temp_sensor, &sensor_value)) {
     LOG_WRN("Reading environment temperature failed");
+    set_info_led(0, 0, 0);
     return ERROR;
   }
   value = sensor_value_to_float(&sensor_value);
@@ -112,16 +119,19 @@ result_t report_soil_temp(report_t* out, sensor_t* sensor) {
   *out = (report_t){ .sensor_id = sensor->id,
                      .which_value = REPORT_VALUE_FLOAT,
                      .value.float_val = value };
+  set_info_led(0, 0, 0);
   return OK;
 }
 
 result_t report_env_temp(report_t* out, sensor_t* sensor) {
   LOG_INF("Reporting environment temperature");
+  set_info_led(80, 80, 80);
 
   struct sensor_value sensor_value;
   float value;
   if (!read_temp(env_temp_sensor, &sensor_value)) {
     LOG_WRN("Reading environment temperature failed");
+    set_info_led(0, 0, 0);
     return ERROR;
   }
   value = sensor_value_to_float(&sensor_value);
@@ -130,6 +140,7 @@ result_t report_env_temp(report_t* out, sensor_t* sensor) {
   *out = (report_t){ .sensor_id = sensor->id,
                      .which_value = REPORT_VALUE_FLOAT,
                      .value.float_val = value };
+  set_info_led(0, 0, 0);
   return OK;
 }
 
@@ -175,6 +186,7 @@ bool read_moisture(
 
 result_t report_moisture(report_t* out, sensor_t* sensor) {
   LOG_INF("Reporting moisture");
+  set_info_led(0, 0, 80);
 
   float moisture;
   if (!read_moisture(
@@ -184,6 +196,7 @@ result_t report_moisture(report_t* out, sensor_t* sensor) {
           &moisture
       )) {
     LOG_WRN("Reading moisture failed");
+    set_info_led(0, 0, 0);
     return ERROR;
   }
 
@@ -193,6 +206,7 @@ result_t report_moisture(report_t* out, sensor_t* sensor) {
     .value.float_val = moisture,
   };
 
+  set_info_led(0, 0, 0);
   return OK;
 }
 
