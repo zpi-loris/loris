@@ -7,6 +7,7 @@
 #include "loris/loris.h"
 #include "loris/models/capabilities.h"
 #include "loris/models/function.h"
+#include "loris/pm.h"
 
 #include <zephyr/drivers/pwm.h>
 #include <zephyr/drivers/sensor.h>
@@ -31,6 +32,26 @@ static const uint8_t RAMP_DOWN_DELAY_MSEC = 10;
 static const uint16_t ENSURE_PUMP_OFF_RETRY_MSECS = 500;
 static const uint8_t MAX_PWM_DUTY_PERC = 100;
 
+static bool is_pump_locked = false;
+
+void lock_pump(void) {
+  if (!is_pump_locked) {
+    is_pump_locked = true;
+#ifdef CONFIG_PM
+    lr_pm_lock_get();
+#endif
+  }
+}
+
+void unlock_pump(void) {
+  if (is_pump_locked) {
+    is_pump_locked = false;
+#ifdef CONFIG_PM
+    lr_pm_lock_put();
+#endif
+  }
+}
+
 bool set_power_duty_cycle(const struct pwm_dt_spec* pump, int32_t perc) {
   uint8_t perc_clamped = CLAMP(perc, 0, MAX_PWM_DUTY_PERC);
 
@@ -49,6 +70,7 @@ void ensure_pump_off(void) {
   while (true) {
     if (set_power_duty_cycle(&pump, 0)) {
       LOG_INF("Correctly turned off the pump.");
+      unlock_pump();
       return;
     }
 
@@ -73,10 +95,12 @@ bool turn_on(const struct pwm_dt_spec* pump) {
     k_msleep(RAMP_UP_DELAY_MSEC);
   }
 
+  lock_pump();
   return true;
 }
 
 bool turn_off(const struct pwm_dt_spec* pump) {
+  unlock_pump();
   for (int i = MAX_PWM_DUTY_PERC; i >= 0; i--) {
     LOG_INF("Setting power to %d", i);
 
