@@ -90,21 +90,11 @@ builder.Services.Configure<RouteOptions>(options =>
     options.LowercaseUrls = true;
 });
 
-var localhostFrontendPolicy = "LocalHostFrontent";
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy(
-        name: localhostFrontendPolicy,
-        policy =>
-        {
-            policy.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod();
-        }
-    );
-});
+builder.Services.AddConfigCors();
 
 var app = builder.Build();
 
-// development open api and docs serving
+// dev only options including open api and non restrictive cors
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
@@ -113,9 +103,11 @@ if (app.Environment.IsDevelopment())
     {
         options.SwaggerEndpoint("/openapi/v1.json", "v1");
     });
+
+    app.UseCors(CorsConfig.DevPolicy);
 }
 
-app.UseCors(localhostFrontendPolicy);
+app.UseCors(CorsConfig.LocalhostFrontendPolicy);
 
 app.UseAuthentication();
 

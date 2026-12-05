@@ -17,4 +17,14 @@ public static class DownlinkErrors
             It either does not exist or it's in another tenant",
             ErrorType.Upstream
         );
+
+    /// <summary>
+    /// Use this error when the device is not found in cache but it should be known.
+    /// </summary>
+    public static Error UnknownDevice(Guid deviceId) =>
+        new(
+            "Downlink.UnknownDevice",
+            $"Device {deviceId} should be known in cache but isn't",
+            ErrorType.Failure
+        );
 }

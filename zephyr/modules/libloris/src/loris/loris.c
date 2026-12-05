@@ -14,6 +14,7 @@
 #include "loris/models/sensor.h"
 #include "loris/models/uplink.h"
 #include "loris/nvs.h"
+#include "loris/pm.h"
 #include "loris/result.h"
 
 #include <stdbool.h>
@@ -52,24 +53,6 @@ struct lorawan_downlink_cb dl_cb;
 bool device_connected = false;
 // Is 1 when disconnected, 0 when connected
 K_SEM_DEFINE(disconnected_sem, 1, 1);
-
-#ifdef CONFIG_PM
-static void pm_lock_get() {
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_STANDBY, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_get(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
-}
-
-static void pm_lock_put() {
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_IDLE, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_STANDBY, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_RAM, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SUSPEND_TO_DISK, PM_ALL_SUBSTATES);
-  pm_policy_state_lock_put(PM_STATE_SOFT_OFF, PM_ALL_SUBSTATES);
-}
-#endif
 
 static bool get_last_status(bool* out) {
   LOG_DBG("Getting last known device status");
@@ -302,11 +285,11 @@ extern void dl_thread(void* capabilities, void* unused1, void* unused2) {
                 func->name.ptr
             );
 #ifdef CONFIG_PM
-            pm_lock_get();
+            lr_pm_lock_get();
 #endif
             result_t ret = func->call_function(&dl_msg.payload.call.value);
 #ifdef CONFIG_PM
-            pm_lock_put();
+            lr_pm_lock_put();
 #endif
             if (ret != OK) {
               LOG_WRN(

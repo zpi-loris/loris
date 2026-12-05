@@ -1,7 +1,6 @@
 using Loris.Data;
-using Loris.Logging;
-using Loris.Models;
 using Loris.Protocol;
+using Loris.Results;
 using loris.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,43 +26,39 @@ public class DeviceCallActionCompiler(
     {
         using var ctx = await _ctxFactory.CreateDbContextAsync(cancellationToken);
 
-        var device = await ctx
-            .Devices.Where(d => d.DeviceStatus == DeviceStatus.ACTIVE)
-            .SingleOrDefaultAsync(d => d.FriendlyName == dto.DeviceName, cancellationToken);
-
+        var device = await dto.GetDeviceAsync(ctx, cancellationToken);
         if (device is null)
         {
             return BlockValidationResult.Failure([
                 new BlockError(
-                    nameof(dto.DeviceName),
-                    dto.DeviceName,
+                    nameof(dto.DeviceFriendlyName),
+                    dto.DeviceFriendlyName,
                     "There is no device with given Friendly Name"
                 ),
             ]);
         }
 
-        var function = await ctx.Functions.SingleOrDefaultAsync(
-            f => f.DeviceId == device.DeviceId && f.Name == dto.FunctionName,
-            cancellationToken
-        );
-
+        var function = await dto.GetFunctionAsync(ctx, cancellationToken);
         if (function is null)
         {
             return BlockValidationResult.Failure([
                 new BlockError(
                     nameof(dto.FunctionName),
                     dto.FunctionName,
-                    $"There is no function with given Friendly Name for device {dto.DeviceName}"
+                    $"[{dto.DeviceFriendlyName}] device does not have function called [{dto.FunctionName}]"
                 ),
             ]);
         }
 
-        var isValidValue = function.ArgType switch
+        var isValidValue = (function.ArgType, dto.Value) switch
         {
-            FuncArgType.Float => float.TryParse(dto.Value, out var _),
-            FuncArgType.Int => int.TryParse(dto.Value, out var _),
-            FuncArgType.Bool => bool.TryParse(dto.Value, out var _),
-            _ => true,
+            (FuncArgType.Float, float) => true,
+            (FuncArgType.Float, int) => true,
+            (FuncArgType.Int, int) => true,
+            (FuncArgType.Bool, bool) => true,
+            (FuncArgType.String, string) => true,
+            (FuncArgType.Void, null) => true,
+            _ => false,
         };
 
         if (!isValidValue)
@@ -71,8 +66,10 @@ public class DeviceCallActionCompiler(
             return BlockValidationResult.Failure([
                 new BlockError(
                     nameof(dto.Value),
-                    dto.Value,
-                    $"Function accepts values of type {function.ArgType}"
+                    dto.Value?.ToString() ?? "",
+                    function.ArgType == FuncArgType.Void
+                        ? "Function does not accept values"
+                        : $"Function accept values of type {function.ArgType}"
                 ),
             ]);
         }
@@ -87,26 +84,24 @@ public class DeviceCallActionCompiler(
         return BlockValidationResult.Success(lookup);
     }
 
-    protected override Func<CancellationToken, Task> Compile(
-        DeviceCallActionDto dto,
-        LookupContext? lookup
-    )
+    protected override ActionDelegate Compile(DeviceCallActionDto dto, LookupContext? lookup)
     {
+        var deviceId = lookup!.Get<Guid>(DEVICE_ID);
         Call call = new() { FunctionId = lookup!.Get<int>(DEVICE_FUNCTION_ID) };
 
         switch (lookup!.Get<FuncArgType>(FUNC_ARG_TYPE))
         {
             case FuncArgType.Float:
-                call.FloatVal = float.Parse(dto.Value);
+                call.FloatVal = Convert.ToSingle(dto.Value);
                 break;
             case FuncArgType.Int:
-                call.IntVal = int.Parse(dto.Value);
+                call.IntVal = (int)dto.Value!;
                 break;
             case FuncArgType.Bool:
-                call.BoolVal = bool.Parse(dto.Value);
+                call.BoolVal = (bool)dto.Value!;
                 break;
             case FuncArgType.String:
-                call.StrVal = dto.Value;
+                call.StrVal = (string)dto.Value!;
                 break;
             default:
                 break;
@@ -117,16 +112,19 @@ public class DeviceCallActionCompiler(
             call.WakeAfterSecs = dto.WakeAfter.Value;
         }
 
-        var deviceId = lookup!.Get<Guid>(DEVICE_ID);
-
-        // we capture the service in a local variable
-        // this way we avoid capturing 'this' in the lambda
-        var service = _chirpstackService;
-
-        // this is deferred call, so we use deviceId instead of DevEui
-        // so the automation always points to the correct device even if DevEui changes
-        return (token) => service.CallFunctionAsync(deviceId, call, token);
-
-        // TODO: consider catching the result and logging it, so we can see if the call failed
+        return CompileCall(deviceId, call, _chirpstackService);
     }
+
+    // this is deferred call, so we use deviceId instead of DevEui
+    // so the automation always points to the correct device even if DevEui changes
+    private static ActionDelegate CompileCall(
+        Guid deviceId,
+        Call call,
+        IChirpstackService service
+    ) =>
+        async (token) =>
+        {
+            var result = await service.CallFunctionAsync(deviceId, call, token);
+            return result.Match(() => Result.Success(), err => err);
+        };
 }

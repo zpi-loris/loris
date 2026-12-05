@@ -1,16 +1,22 @@
+using System.Threading.Channels;
+using Loris.Automations;
 using Loris.Data;
 using Loris.Logging;
+using Loris.Messages.Database;
 using Loris.Messages.Event;
+using Loris.Results;
 
 namespace Loris.Channels;
 
 public class EventChannelHandler(
     ILogger<EventChannelHandler> logger,
+    ChannelWriter<IDbWriteMessage> dbWriteChannelWriter,
     IAutomationIndex index,
     IStateCache stateCache
 ) : IEventChannelHandler
 {
     private readonly ILogger<EventChannelHandler> _logger = logger;
+    private readonly ChannelWriter<IDbWriteMessage> _dbWriteChannel = dbWriteChannelWriter;
     private readonly IAutomationIndex _index = index;
     private readonly IStateCache _stateCache = stateCache;
 
@@ -18,42 +24,79 @@ public class EventChannelHandler(
     {
         _logger.EventReceived(message);
 
-        if (!_index.TryGet(message.Event, out var automations))
+        if (!_index.TryGet(message.Event, out var compiled))
             return;
 
-        // filter automations
-        // TODO: add foreach loop with try catch
-        // block, to ignore (and log) exception for each delegate.
-        // we want to exhaust all automations, not stop after first exception
-        var filtered = automations
-            .Where(a =>
-            {
-                if (a.TriggerFilter.Invoke(message) == true)
-                {
-                    _logger.AutomationTriggered(a.Id, a.Name, message);
-                    return true;
-                }
-                return false;
-            })
-            .Where(a =>
-            {
-                if (a.Conditions.All(conf => conf.Invoke(_stateCache)) == true)
-                {
-                    _logger.AutomationConditionsMet(a.Id, a.Name);
-                    return true;
-                }
-                _logger.AutomationConditionsNotMet(a.Id, a.Name);
-                return false;
-            }); // filter by trigger
+        var filtered = compiled.Where(a => MatchesTrigger(a, message));
 
-        foreach (var automation in filtered)
+        foreach (var single in filtered)
         {
-            foreach (var action in automation.Actions)
+            if (!MatchesConditions(single, out var keyMetList))
             {
-                // TODO: add static expression logging
-                // and capture action context with exceptions and log these
-                await action(stoppingToken);
+                _logger.AutomationConditionsNotMet(single.AutomationId, single.Name);
+                await SaveAutomationLogs(single, keyMetList, actionsResults: null);
+
+                // abort this automation
+                continue;
             }
+
+            _logger.AutomationConditionsMet(single.AutomationId, single.Name);
+
+            var results = new Dictionary<int, Result>(single.Actions.Count);
+            foreach (var (key, action) in single.Actions)
+            {
+                var result = await action(stoppingToken);
+                if (!result.IsSuccess)
+                {
+                    _logger.AutomationActionFailed(single.AutomationId, single.Name, key, result);
+                }
+                else
+                {
+                    _logger.AutomationActionSucceeded(single.AutomationId, single.Name, key);
+                }
+                results.Add(key, result);
+            }
+            await SaveAutomationLogs(single, keyMetList, results);
         }
+    }
+
+    private bool MatchesTrigger(CompiledAutomation automation, IEventMessage message)
+    {
+        if (!automation.TriggerFilter(message))
+            return false;
+
+        _logger.AutomationTriggered(automation.AutomationId, automation.Name, message);
+        return true;
+    }
+
+    private bool MatchesConditions(CompiledAutomation automation, out Dictionary<int, bool> keyMet)
+    {
+        var matches = true;
+        var dict = new Dictionary<int, bool>(automation.Conditions.Count);
+        foreach (var (key, condition) in automation.Conditions)
+        {
+            var met = condition(_stateCache);
+            matches = matches && met;
+            dict.Add(key, met);
+        }
+        keyMet = dict;
+        return matches;
+    }
+
+    private async Task SaveAutomationLogs(
+        CompiledAutomation compiled,
+        Dictionary<int, bool> conditionsMet,
+        Dictionary<int, Result>? actionsResults
+    )
+    {
+        await _dbWriteChannel.WriteAsync(
+            new AutomationLogWriteMessage
+            {
+                AutomationId = compiled.AutomationId,
+                TriggerKey = compiled.TriggerKey,
+                ConditionsMet = conditionsMet,
+                ActionsResults = actionsResults,
+            }
+        );
     }
 }

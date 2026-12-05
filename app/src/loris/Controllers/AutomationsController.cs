@@ -1,5 +1,6 @@
 using Loris.Auth;
 using Loris.Automations;
+using Loris.Contracts.Automation;
 using Loris.Controllers.Extensions;
 using Loris.OpenApi;
 using Loris.Services;
@@ -14,6 +15,32 @@ namespace Loris.Controllers;
 public class AutomationsController(IAutomationService service) : ControllerBase
 {
     private readonly IAutomationService _service = service;
+
+    /// <summary>
+    /// Get automation logs
+    /// </summary>
+    /// <remarks>
+    /// Returns a list of automation logs for the specified date range.
+    /// If no date range is specified, the default is the last 24 hours.
+    /// </remarks>
+    [HttpGet("logs")]
+    [ProducesSuccess]
+    public async Task<IEnumerable<AutomationLogResponse>> GetLogs(
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        CancellationToken ct
+    )
+    {
+        if (!from.HasValue)
+        {
+            from = DateTime.UtcNow - TimeSpan.FromDays(1);
+        }
+        if (!to.HasValue)
+        {
+            to = DateTime.UtcNow;
+        }
+        return await _service.GetLogsAsync(from.Value, to.Value, ct);
+    }
 
     /// <summary>
     /// Validate rules

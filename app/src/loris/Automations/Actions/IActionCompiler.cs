@@ -1,4 +1,7 @@
+using Loris.Results;
+
 namespace Loris.Automations.Actions;
 
-public interface IActionCompiler
-    : IAutomationBlockCompiler<IActionDto, Func<CancellationToken, Task>> { }
+public delegate Task<Result> ActionDelegate(CancellationToken cancellationToken);
+
+public interface IActionCompiler : IAutomationBlockCompiler<IActionDto, ActionDelegate> { }

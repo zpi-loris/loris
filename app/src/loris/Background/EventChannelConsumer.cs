@@ -19,7 +19,7 @@ public sealed class EventChannelConsumer(
     private readonly ChannelReader<IEventMessage> _channelReader = channelReader;
     private readonly IEventChannelHandler _handler = handler;
 
-    private readonly int _concurrency = Environment.ProcessorCount;
+    private readonly int _concurrency = Environment.ProcessorCount / 2;
 
     // start <processor-count> channel handlers
     public Task StartAsync(CancellationToken cancellationToken)

@@ -35,8 +35,9 @@ public class PreStartupAutomationJob(
         var automations = await ctx.Automations.ToListAsync(cancellationToken);
         var dtos = automations.Select(a => AutomationDto.FromModel(a, _jsonOptions)).ToList();
 
-        // we want to force the application of the rules, and log the errors if any
-        var errors = await service.ApplyAsync(dtos, force: true, cancellationToken);
+        // during startup the errors are logged, but working automations should
+        // compile and be applied anyway
+        var errors = await service.ApplyAsync(dtos, startup: true, cancellationToken);
         if (errors.Count > 0)
         {
             _logger.AutomationErrors(errors.Count, errors);
