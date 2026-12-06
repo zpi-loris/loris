@@ -102,17 +102,12 @@ export function HistoryLogTab() {
     const query = useAutomationLogs();
 
     return (
-        <Stack gap="sm">
-            <Text size="sm" c="dimmed">
-                Automated actions from the last 24 hours, most recent first.
-            </Text>
-            <QueryContent
-                query={query}
-                isEmpty={(logs) => logs.length === 0}
-                empty={<EmptyState title="No automation runs" description="Nothing was triggered in the last 24 hours." />}
-            >
-                {(logs) => <LogTable logs={logs} />}
-            </QueryContent>
-        </Stack>
+        <QueryContent
+            query={query}
+            isEmpty={(logs) => logs.length === 0}
+            empty={<EmptyState title="No automation runs" description="Nothing was triggered in the last 24 hours."/>}
+        >
+            {(logs) => <LogTable logs={logs}/>}
+        </QueryContent>
     );
 }
