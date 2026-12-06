@@ -20,13 +20,13 @@ function withoutNulls(value: unknown): unknown {
     return value;
 }
 
+const itemToYaml = ({ $type, ...fields }: RuleItem) => ({ [$type]: withoutNulls(fields) });
+
 export function automationsToYaml(rules: AutomationDto[]): string {
     const yamlRules = rules.map((rule) => {
         const result = { ...(withoutNulls(rule) as Fields) };
         for (const section of SECTIONS) {
-            result[section] = ((rule[section] ?? []) as RuleItem[]).map(({ $type, ...fields }) => ({
-                [$type]: withoutNulls(fields),
-            }));
+            result[section] = ((rule[section] ?? []) as RuleItem[]).map(itemToYaml);
         }
         return result;
     });
@@ -35,6 +35,13 @@ export function automationsToYaml(rules: AutomationDto[]): string {
         lineWidth: 0,
         aliasDuplicateObjects: false,
     });
+}
+
+export function ruleItemToYaml(item: { $type: string }): string {
+    return stringify(itemToYaml(item), {
+        lineWidth: 0,
+        aliasDuplicateObjects: false,
+    }).trimEnd();
 }
 
 export function yamlToAutomations(text: string): AutomationDto[] {
