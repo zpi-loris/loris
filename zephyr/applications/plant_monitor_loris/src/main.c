@@ -382,8 +382,7 @@ int main() {
       "beep_msecs",
       "Beep for n msecs",
       FUNC_ARG_TYPE_INT,
-      &function_buzz_beep,
-      -1
+      &function_buzz_beep
   );
 
   capabilities_add_function(
@@ -391,8 +390,7 @@ int main() {
       "set_led_green",
       "0-100",
       FUNC_ARG_TYPE_INT,
-      &function_set_led_green,
-      -1
+      &function_set_led_green
   );
 
   capabilities_add_function(
@@ -400,8 +398,7 @@ int main() {
       "set_led_yellow",
       "0-100",
       FUNC_ARG_TYPE_INT,
-      &function_set_led_yellow,
-      -1
+      &function_set_led_yellow
   );
 
   capabilities_add_function(
@@ -409,8 +406,7 @@ int main() {
       "set_led_red",
       "0-100",
       FUNC_ARG_TYPE_INT,
-      &function_set_led_red,
-      -1
+      &function_set_led_red
   );
 
   LOG_INF("Starting main loop");

@@ -206,8 +206,7 @@ int main() {
       "turn_on_pump",
       "",
       FUNC_ARG_TYPE_VOID,
-      &function_turn_on_pump,
-      -1
+      &function_turn_on_pump
   );
 
   capabilities_add_function(
@@ -215,8 +214,7 @@ int main() {
       "turn_off_pump",
       "",
       FUNC_ARG_TYPE_VOID,
-      &function_turn_off_pump,
-      -1
+      &function_turn_off_pump
   );
 
   capabilities_add_function(
@@ -224,8 +222,7 @@ int main() {
       "turn_on_pump_n_secs",
       "Turn on the pump for N seconds.",
       FUNC_ARG_TYPE_INT,
-      &function_turn_on_pump_for_secs,
-      -1
+      &function_turn_on_pump_for_secs
   );
 
   LOG_INF("Starting main loop");
