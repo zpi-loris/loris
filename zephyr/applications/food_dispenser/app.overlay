@@ -9,11 +9,6 @@
     min-pulse = <PWM_USEC(500)>;
     max-pulse = <PWM_USEC(2500)>;
   };
-
-  zephyr,user {
-    io-channels = <&adc0 7>;
-    io-channel-names = "weight";
-  };
 };
 
 
@@ -35,30 +30,45 @@
   };
 };
 
-&adc0 {
+&spi2 {
   status = "okay";
-  #address-cells = <1>;
-  #size-cells = <0>;
 
-  channel@7 {
-    reg = <7>;
-    zephyr,gain = "ADC_GAIN_1_4";
-    zephyr,reference = "ADC_REF_INTERNAL";
-    zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
-    zephyr,resolution = <12>;
-    zephyr,vref-mv = <1100>;
+  cs-gpios = <&gpio0 4 GPIO_ACTIVE_LOW>;
+  pinctrl-0 = <&spi2_hx711>;
+
+  hx711: hx711@0 {
+    compatible = "avia,hx711-spi";
+    reg = <0>;
+    spi-max-frequency = <1000000>; /* max 2.5 MHz, min 10 kHz */
+    gain = <128>;
+    avdd = <3300>; /* mV */
+    pinctrl-0 = <&spi2_hx711>;
+    pinctrl-names = "default";
   };
 };
 
-
 &pinctrl {
+  spi2_hx711: spi2_hx711 {
+		group1 {
+			pinmux = <SPIM2_MISO_GPIO26>,
+				 <SPIM2_SCLK_GPIO14>,
+				 <SPIM2_CSEL_GPIO15>;
+		};
+
+		group2 {
+			pinmux = <SPIM2_MOSI_GPIO25>;
+			output-low;
+		};
+  };
   mcpwm0_default: mcpwm0_default {
     group1 {
-      pinmux = <MCPWM0_OUT0A_GPIO32>;
+      pinmux = <MCPWM0_OUT0A_GPIO27>;
       output-enable;
     };
   };
 };
+
+
 
 
 &mcpwm0 {

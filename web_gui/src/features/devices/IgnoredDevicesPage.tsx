@@ -6,6 +6,7 @@ import { useManualRefresh } from '../../utils/useManualRefresh';
 import { DeviceListTabs } from './DeviceListTabs';
 import { DeviceSummaryCard } from './DeviceSummaryCard';
 import { useDevices, useIgnoreDevice } from './hooks';
+import { AdminOnly } from '../../auth/guards.tsx';
 
 export function IgnoredDevicesPage() {
     const query = useDevices(['ignored']);
@@ -37,14 +38,16 @@ export function IgnoredDevicesPage() {
                                 key={device.deviceId}
                                 device={device}
                                 actions={
-                                    <Button
-                                        variant="default"
-                                        leftSection={<IconArrowBackUp size={18} />}
-                                        loading={ignore.isPending && ignore.variables?.device.deviceId === device.deviceId}
-                                        onClick={() => ignore.mutate({ device, revert: true })}
-                                    >
-                                        Restore
-                                    </Button>
+                                    <AdminOnly>
+                                        <Button
+                                            variant="default"
+                                            leftSection={<IconArrowBackUp size={18}/>}
+                                            loading={ignore.isPending && ignore.variables?.device.deviceId === device.deviceId}
+                                            onClick={() => ignore.mutate({device, revert: true})}
+                                        >
+                                            Restore
+                                        </Button>
+                                    </AdminOnly>
                                 }
                             />
                         ))}

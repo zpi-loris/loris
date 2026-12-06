@@ -2,34 +2,45 @@ namespace Loris.Config;
 
 public static class CorsConfig
 {
-    public const string LocalhostFrontendPolicy = "LocalhostFrontendPolicy";
-    public const string DevPolicy = "DevPolicy";
+    public const string EnvHostPolicy = nameof(EnvHostPolicy);
+    public const string DevPolicy = nameof(DevPolicy);
 
-    extension(IServiceCollection services)
+    extension(WebApplicationBuilder builder)
     {
-        public IServiceCollection AddConfigCors()
+        public WebApplicationBuilder AddConfigCors()
         {
-            services.AddCors(options =>
+            var allowedOrigins =
+                builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+                ?? ["http://localhost:5173"];
+
+            builder.Services.AddCors(options =>
             {
                 options.AddPolicy(
-                    name: LocalhostFrontendPolicy,
+                    name: EnvHostPolicy,
                     policy =>
                     {
                         policy
-                            .WithOrigins("http://localhost:5173")
+                            .WithOrigins(allowedOrigins)
                             .AllowAnyHeader()
-                            .AllowAnyMethod();
+                            .AllowAnyMethod()
+                            .AllowCredentials();
                     }
                 );
+
                 options.AddPolicy(
                     name: DevPolicy,
                     policy =>
                     {
-                        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+                        policy
+                            .SetIsOriginAllowed(_ => true)
+                            .AllowAnyHeader()
+                            .AllowAnyMethod()
+                            .AllowCredentials();
                     }
                 );
             });
-            return services;
+
+            return builder;
         }
     }
 }

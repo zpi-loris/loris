@@ -10,6 +10,7 @@
 #include "loris/models/call.h"
 #include "loris/models/capabilities.h"
 #include "loris/models/downlink.h"
+#include "loris/models/function.h"
 #include "loris/models/report.h"
 #include "loris/models/sensor.h"
 #include "loris/models/uplink.h"
@@ -206,8 +207,8 @@ extern void ul_thread(void* capabilities, void* unused1, void* unused2) {
         } else {
           LOG_WRN(
               "Something went wrong in reporting from sensor ID: %d, name: %s",
-              sensor->id,
-              sensor->name.ptr
+              st.sensor->id,
+              st.sensor->name.ptr
           );
         }
 
@@ -293,15 +294,16 @@ extern void dl_thread(void* capabilities, void* unused1, void* unused2) {
 #endif
             if (ret != OK) {
               LOG_WRN(
-                  "Something went wrong while calling function ID: %d, name %s",
+                  "Something went wrong while calling function ID: %d, name "
+                  "%s",
                   func->id,
                   func->name.ptr
               );
             }
-            if (func->wake_interval_sec > 0) {
+            if (dl_msg.payload.call.has_wake_after_secs) {
               k_work_schedule(
                   &delayed_hello_ul,
-                  K_SECONDS(func->wake_interval_sec)
+                  K_SECONDS(dl_msg.payload.call.wake_after_secs)
               );
             }
           }
