@@ -3,6 +3,7 @@ import { Badge, Button, Group, NumberInput, Paper, Switch, Text, TextInput } fro
 import { IconPlayerPlay } from '@tabler/icons-react';
 import type { FunctionResponse } from '../../api/types';
 import { useInvokeFunction } from './hooks';
+import { AdminOnly } from '../../auth/guards.tsx';
 
 export function FunctionInvoker({ fn }: { fn: FunctionResponse }) {
     const invoke = useInvokeFunction();
@@ -77,17 +78,19 @@ export function FunctionInvoker({ fn }: { fn: FunctionResponse }) {
                             {fn.argType}
                         </Badge>
                     </Group>
-                    <Group gap="sm" wrap="nowrap">
-                        {input}
-                        <Button
-                            type="submit"
-                            leftSection={<IconPlayerPlay size={16}/>}
-                            loading={invoke.isPending}
-                            disabled={numberMissing}
-                        >
-                            Invoke
-                        </Button>
-                    </Group>
+                    <AdminOnly>
+                        <Group gap="sm" wrap="nowrap">
+                            {input}
+                            <Button
+                                type="submit"
+                                leftSection={<IconPlayerPlay size={16}/>}
+                                loading={invoke.isPending}
+                                disabled={numberMissing}
+                            >
+                                Invoke
+                            </Button>
+                        </Group>
+                    </AdminOnly>
                 </Group>
             </form>
         </Paper>

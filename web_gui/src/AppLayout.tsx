@@ -1,6 +1,8 @@
-import { Link, Outlet, useLocation } from 'react-router';
-import { AppShell, Container, Group, UnstyledButton } from "@mantine/core";
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { AppShell, Avatar, Badge, Container, Group, Menu, Text, UnstyledButton } from "@mantine/core";
 import { Logo } from "./components/Logo.tsx";
+import { IconLogout, IconSettings } from "@tabler/icons-react";
+import { useAuth, useCurrentUser } from "./auth/useAuth.ts";
 
 interface NavItem {
     to: string;
@@ -10,6 +12,9 @@ interface NavItem {
 
 export function AppLayout() {
     const { pathname } = useLocation();
+    const user = useCurrentUser();
+    const navigate = useNavigate();
+    const { logout } = useAuth();
 
     const items: NavItem[] = [
         { to: '/dashboard', label: 'Dashboard', match: ['/dashboard'] },
@@ -42,6 +47,34 @@ export function AppLayout() {
                                 ))}
                             </Group>
                         </nav>
+
+                        <Menu position="bottom-end" width={220} shadow="md">
+                            <Menu.Target>
+                                <UnstyledButton style={{ cursor: 'pointer' }} aria-label="Account menu">
+                                    <Avatar radius="xl" color="dark">
+                                        {user.username.slice(0, 2).toUpperCase()}
+                                    </Avatar>
+                                </UnstyledButton>
+                            </Menu.Target>
+                            <Menu.Dropdown>
+                                <Menu.Label>
+                                    <Group justify="space-between" wrap="nowrap">
+                                        <Text size="sm" fw={600} truncate>
+                                            {user.username}
+                                        </Text>
+                                        <Badge size="sm" variant="light" color={user.role === 'admin' ? 'grape' : 'gray'}>
+                                            {user.role}
+                                        </Badge>
+                                    </Group>
+                                </Menu.Label>
+                                <Menu.Item style={{ cursor: 'pointer' }} leftSection={<IconSettings size={16} />} onClick={() => navigate('/settings')}>
+                                    User settings
+                                </Menu.Item>
+                                <Menu.Item color="red" leftSection={<IconLogout size={16} />} style={{ cursor: 'pointer' }} onClick={logout}>
+                                    Log out
+                                </Menu.Item>
+                            </Menu.Dropdown>
+                        </Menu>
                     </Group>
                 </Group>
             </AppShell.Header>

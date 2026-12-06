@@ -6,13 +6,6 @@ export type DeviceStatus = 'pending' | 'ignored' | 'active' | 'disconnected';
 export type SensorValueType = 'unspecified' | 'int' | 'float' | 'text' | 'bool';
 export type FuncArgType = 'unspecified' | 'void' | 'int' | 'float' | 'string' | 'bool';
 
-export interface ProblemDetails {
-    type?: string | null;
-    title?: string | null;
-    status?: NumberLike | null;
-    detail?: string | null;
-    instance?: string | null;
-}
 
 export type SensorSemantics =
     | 'unspecified'
@@ -54,6 +47,10 @@ export interface ProblemDetails {
     status?: NumberLike | null;
     detail?: string | null;
     instance?: string | null;
+}
+
+export interface ValidationProblemDetails extends ProblemDetails {
+    errors?: Record<string, string[]>;
 }
 
 export interface SensorResponse {
@@ -108,7 +105,24 @@ export interface LoginResponse {
 export type UserRole = 'admin' | 'viewer';
 
 export interface UserResponse {
-    userId: Uuid;
+    id: Uuid;
     username: string;
     role: UserRole;
+}
+
+export interface UpdateMeRequest {
+    username?: string | null;
+    password?: string | null;
+}
+
+export interface CreateUserRequest {
+    username: string;
+    password: string;
+    role: UserRole;
+}
+
+export interface UpdateUserRequest {
+    username?: string | null;
+    password?: string | null;
+    role?: UserRole | null;
 }
