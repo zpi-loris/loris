@@ -35,3 +35,8 @@ export function RequireAuth() {
     return <Outlet />;
 }
 
+export function RequireAdmin() {
+    const { isAdmin } = useAuth();
+    return isAdmin ? <Outlet /> : <Navigate to="/dashboard" replace />;
+}
+

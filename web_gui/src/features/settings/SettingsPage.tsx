@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import { PageHeader } from '../../components/PageHeader';
 import { AccountSettings } from "./AccountSettings.tsx";
+import { UsersAdmin } from "./UsersAdmin.tsx";
 
 type Tab = 'account' | 'users';
 const TAB_PATHS: Record<Tab, string> = { account: '/settings', users: '/settings/users' };
@@ -32,7 +33,7 @@ export function SettingsPage({ tab }: { tab: Tab }) {
                 </Tabs>
             )}
 
-            <AccountSettings />
+            {tab === 'users' && isAdmin ? <UsersAdmin /> : <AccountSettings />}
         </Stack>
     );
 }

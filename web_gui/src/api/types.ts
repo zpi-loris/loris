@@ -112,7 +112,7 @@ export interface LoginResponse {
 export type UserRole = 'admin' | 'viewer';
 
 export interface UserResponse {
-    userId: Uuid;
+    id: Uuid;
     username: string;
     role: UserRole;
 }
@@ -120,4 +120,16 @@ export interface UserResponse {
 export interface UpdateMeRequest {
     username?: string | null;
     password?: string | null;
+}
+
+export interface CreateUserRequest {
+    username: string;
+    password: string;
+    role: UserRole;
+}
+
+export interface UpdateUserRequest {
+    username?: string | null;
+    password?: string | null;
+    role?: UserRole | null;
 }

@@ -1,4 +1,5 @@
 import type {
+    CreateUserRequest,
     DeviceDetailsResponse,
     DeviceResponse,
     DeviceStatus,
@@ -6,7 +7,9 @@ import type {
     LoginResponse,
     SensorReadingResponse,
     UpdateMeRequest,
+    UpdateUserRequest,
     UserResponse,
+    UserRole,
     Uuid
 } from './types.ts';
 import { apiFetch } from './client.ts';
@@ -21,6 +24,18 @@ export const getMe = (signal?: AbortSignal) => apiFetch<UserResponse>('/api/me',
 
 export const updateMe = (body: UpdateMeRequest) =>
     apiFetch<UserResponse>('/api/me', { method: 'PATCH', body });
+
+export const getUsers = (roles?: UserRole[], signal?: AbortSignal) =>
+    apiFetch<UserResponse[]>('/api/users', { query: { role: roles }, signal });
+
+export const createUser = (body: CreateUserRequest) =>
+    apiFetch<UserResponse>('/api/users', { method: 'POST', body });
+
+export const updateUser = (userId: Uuid, body: UpdateUserRequest) =>
+    apiFetch<UserResponse>(`/api/users/${encodeURIComponent(userId)}`, { method: 'PATCH', body });
+
+export const deleteUser = (userId: Uuid) =>
+    apiFetch<void>(`/api/users/${encodeURIComponent(userId)}`, { method: 'DELETE' });
 
 export const getDevices = (status?: DeviceStatus[], signal?: AbortSignal) =>
     apiFetch<DeviceDetailsResponse[]>('/api/devices', { query: { status }, signal });

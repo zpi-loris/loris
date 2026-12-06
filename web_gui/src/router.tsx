@@ -4,7 +4,7 @@ import { DashboardPage } from "./features/dashboard/DashboardPage.tsx";
 import { PendingDevicesPage } from "./features/devices/PendingDevicesPage.tsx";
 import { IgnoredDevicesPage } from "./features/devices/IgnoredDevicesPage.tsx";
 import { ActiveDevicesPage } from "./features/devices/ActiveDevicesPage.tsx";
-import { RequireAuth } from "./auth/guards.tsx";
+import { RequireAdmin, RequireAuth } from "./auth/guards.tsx";
 import { LoginPage } from "./auth/LoginPage.tsx";
 import { SettingsPage } from "./features/settings/SettingsPage.tsx";
 
@@ -23,6 +23,12 @@ export const router = createBrowserRouter([
                     { path: 'devices/pending', element: <PendingDevicesPage /> },
                     { path: 'devices/ignored', element: <IgnoredDevicesPage /> },
                     { path: 'settings', element: <SettingsPage tab="account" /> },
+                    {
+                        element: <RequireAdmin />,
+                        children: [
+                            { path: 'settings/users', element: <SettingsPage tab="users" /> },
+                        ],
+                    },
                 ]
             }
         ]
