@@ -61,9 +61,10 @@ export const disconnectDevice = (deviceId: Uuid, force = false) =>
         query: { force },
     });
 
-export const invokeFunction = (functionId: Uuid, arg?: boolean | number | string) =>
+export const invokeFunction = (functionId: Uuid, arg?: boolean | number | string, wakeAfter?: number) =>
     apiFetch<void>(`/api/functions/${encodeURIComponent(functionId)}/invoke`, {
         method: 'POST',
+        query: { wakeAfter },
         body: arg === undefined ? undefined : { arg },
     });
 

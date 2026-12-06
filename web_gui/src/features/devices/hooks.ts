@@ -95,12 +95,12 @@ export function useDisconnectDevice() {
 
 export function useInvokeFunction() {
     return useMutation({
-        mutationFn: ({ fn, arg }: { fn: FunctionResponse; arg?: boolean | number | string }) =>
-            invokeFunction(fn.functionId, arg),
-        onSuccess: (_, { fn, arg }) =>
+        mutationFn: ({ fn, arg, wakeAfter }: { fn: FunctionResponse; arg?: boolean | number | string; wakeAfter?: number }) =>
+            invokeFunction(fn.functionId, arg, wakeAfter),
+        onSuccess: (_, { fn, arg, wakeAfter }) =>
             notifySuccess(
                 'Call scheduled',
-                `${fn.name}(${arg === undefined ? '' : String(arg)}) was scheduled on the device.`,
+                `${fn.name}(${arg === undefined ? '' : String(arg)}) was scheduled on the device.` + (wakeAfter ? ` The device will wake after ${wakeAfter} s.` : ''),
             ),
         onError: (error, { fn }) => notifyError(`Could not invoke ${fn.name}`, error),
     });

@@ -1,18 +1,23 @@
 import { useState, type FormEvent } from 'react';
-import { Badge, Button, Group, NumberInput, Paper, Switch, Text, TextInput } from '@mantine/core';
+import { Badge, Button, Group, NumberInput, Paper, Switch, Text, TextInput, Tooltip } from '@mantine/core';
 import { IconPlayerPlay } from '@tabler/icons-react';
 import type { FunctionResponse } from '../../api/types';
 import { useInvokeFunction } from './hooks';
 import { AdminOnly } from '../../auth/guards.tsx';
+
+const MAX_WAKE_AFTER = 2147483647;
 
 export function FunctionInvoker({ fn }: { fn: FunctionResponse }) {
     const invoke = useInvokeFunction();
     const [numberValue, setNumberValue] = useState<string | number>('');
     const [textValue, setTextValue] = useState('');
     const [boolValue, setBoolValue] = useState(false);
+    const [wakeAfter, setWakeAfter] = useState<string | number>('');
 
     const isNumber = fn.argType === 'int' || fn.argType === 'float';
     const numberMissing = isNumber && (numberValue === '' || Number.isNaN(Number(numberValue)));
+    const wakeAfterSeconds = wakeAfter === '' ? undefined : Number(wakeAfter);
+    const wakeAfterInvalid = wakeAfterSeconds !== undefined && !(Number.isInteger(wakeAfterSeconds) && wakeAfterSeconds >= 1 && wakeAfterSeconds <= MAX_WAKE_AFTER);
 
     const getArg = (): boolean | number | string | undefined => {
         switch (fn.argType) {
@@ -31,8 +36,8 @@ export function FunctionInvoker({ fn }: { fn: FunctionResponse }) {
 
     const handleSubmit = (event: FormEvent) => {
         event.preventDefault();
-        if (numberMissing) return;
-        invoke.mutate({ fn, arg: getArg() });
+        if (numberMissing || wakeAfterInvalid) return;
+        invoke.mutate({ fn, arg: getArg(), wakeAfter: wakeAfterSeconds });
     };
 
     let input = null;
@@ -81,6 +86,21 @@ export function FunctionInvoker({ fn }: { fn: FunctionResponse }) {
                     <AdminOnly>
                         <Group gap="sm" wrap="nowrap">
                             {input}
+                            <Tooltip label="(Optional) Ask the device to wake after this many seconds">
+                                <NumberInput
+                                    placeholder="Wake after"
+                                    value={wakeAfter}
+                                    onChange={setWakeAfter}
+                                    min={1}
+                                    max={MAX_WAKE_AFTER}
+                                    allowDecimal={false}
+                                    allowNegative={false}
+                                    suffix=" s"
+                                    w={120}
+                                    error={wakeAfterInvalid}
+                                    aria-label={`Wake after (seconds) for ${fn.name}`}
+                                />
+                            </Tooltip>
                             <Button
                                 type="submit"
                                 leftSection={<IconPlayerPlay size={16}/>}
