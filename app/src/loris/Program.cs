@@ -20,7 +20,6 @@ if (builder.Environment.IsDevelopment())
     socketPath = Path.Combine(Path.GetTempPath(), "loris.socket");
 }
 
-builder.WebHost.ConfigureLorisLocalhost(port: 5158);
 builder.WebHost.ConfigureLorisUnixSocket(socketPath: socketPath);
 
 // add factory dbContext. It will serve as an entry point for factory retrieval
@@ -90,7 +89,7 @@ builder.Services.Configure<RouteOptions>(options =>
     options.LowercaseUrls = true;
 });
 
-builder.Services.AddConfigCors();
+builder.AddConfigCors();
 
 var app = builder.Build();
 
@@ -107,7 +106,7 @@ if (app.Environment.IsDevelopment())
     app.UseCors(CorsConfig.DevPolicy);
 }
 
-app.UseCors(CorsConfig.LocalhostFrontendPolicy);
+app.UseCors(CorsConfig.EnvHostPolicy);
 
 app.UseAuthentication();
 
