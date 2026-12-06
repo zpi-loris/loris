@@ -1,0 +1,22 @@
+/ {
+  aliases {
+    ina226 = &ina226;
+  };
+};
+
+&i2c0 {
+  ina226: ina226@40 {
+    compatible = "ti,ina226";
+    reg = <0x40>;
+    friendly-name = "INA226";
+
+    // max_expected_current [A] / 2^15  * 10^6 = [uA]
+    current-lsb-microamps = <62>;  // max = 2 A
+
+    rshunt-micro-ohms = <100000>;
+    avg-count = <1>;
+    vbus-conversion-time-us = <1100>;
+    vshunt-conversion-time-us = <1100>;
+    operating-mode = "Shunt and Bus, Continuous";
+  };
+};

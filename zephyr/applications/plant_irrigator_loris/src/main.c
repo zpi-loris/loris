@@ -1,7 +1,13 @@
+/*
+ * Copyright (c) 2026 Tomasz Gadziński
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #include "loris/lorawan.h"
 #include "loris/loris.h"
 #include "loris/models/capabilities.h"
 #include "loris/models/function.h"
+#include "loris/pm.h"
 
 #include <zephyr/drivers/pwm.h>
 #include <zephyr/drivers/sensor.h>
@@ -24,9 +30,30 @@ static const uint8_t REJOIN_RETRY_SECONDS = 5;
 static const uint8_t RAMP_UP_DELAY_MSEC = 10;
 static const uint8_t RAMP_DOWN_DELAY_MSEC = 10;
 static const uint16_t ENSURE_PUMP_OFF_RETRY_MSECS = 500;
+static const uint8_t MAX_PWM_DUTY_PERC = 100;
+
+static bool is_pump_on = false;
+
+void lock_pump(void) {
+  if (!is_pump_on) {
+    is_pump_on = true;
+#ifdef CONFIG_PM
+    lr_pm_lock_get();
+#endif
+  }
+}
+
+void unlock_pump(void) {
+  if (is_pump_on) {
+    is_pump_on = false;
+#ifdef CONFIG_PM
+    lr_pm_lock_put();
+#endif
+  }
+}
 
 bool set_power_duty_cycle(const struct pwm_dt_spec* pump, int32_t perc) {
-  uint8_t perc_clamped = CLAMP(perc, 0, 100);
+  uint8_t perc_clamped = CLAMP(perc, 0, MAX_PWM_DUTY_PERC);
 
   // pulse = period * duty_cycle / 100
   //
@@ -43,6 +70,7 @@ void ensure_pump_off(void) {
   while (true) {
     if (set_power_duty_cycle(&pump, 0)) {
       LOG_INF("Correctly turned off the pump.");
+      unlock_pump();
       return;
     }
 
@@ -55,7 +83,7 @@ void ensure_pump_off(void) {
 }
 
 bool turn_on(const struct pwm_dt_spec* pump) {
-  for (int i = 0; i <= 100; i++) {
+  for (int i = 0; i <= MAX_PWM_DUTY_PERC; i++) {
     LOG_INF("Setting power to %d", i);
 
     if (!set_power_duty_cycle(pump, i)) {
@@ -67,11 +95,13 @@ bool turn_on(const struct pwm_dt_spec* pump) {
     k_msleep(RAMP_UP_DELAY_MSEC);
   }
 
+  lock_pump();
   return true;
 }
 
 bool turn_off(const struct pwm_dt_spec* pump) {
-  for (int i = 100; i >= 0; i--) {
+  unlock_pump();
+  for (int i = MAX_PWM_DUTY_PERC; i >= 0; i--) {
     LOG_INF("Setting power to %d", i);
 
     if (!set_power_duty_cycle(pump, i)) {
@@ -134,13 +164,26 @@ result_t function_turn_on_pump_for_secs(void* v_secs) {
   return OK;
 }
 
+result_t report_pump_is_on(report_t* out, sensor_t* sensor) {
+  LOG_INF("Reporting if pump is on");
+
+  *out = (report_t){
+    .sensor_id = sensor->id,
+    .which_value = REPORT_VALUE_BOOL,
+    .value.bool_val = is_pump_on,
+  };
+  return OK;
+}
+
 bool setup_devices(void) {
   LOG_INF("Setting up devices");
 
   if (!pwm_is_ready_dt(&pump)) {
     LOG_ERR("Motor is not ready!");
-    return 1;
+    return false;
   }
+
+  ensure_pump_off();
 
   LOG_INF("Devices setup finished successfully");
   return true;
@@ -169,13 +212,23 @@ int main() {
   capabilities_t capabilities;
   capabilities_init(&capabilities, "plant-irrigator", DEVICE_CLASS_A);
 
+  capabilities_add_sensor(
+      &capabilities,
+      "pump_state",
+      "Is pump on?",
+      SENSOR_VALUE_TYPE_BOOL,
+      SENSOR_SEMANTICS_UNIVERSAL,
+      "",
+      &report_pump_is_on,
+      30
+  );
+
   capabilities_add_function(
       &capabilities,
       "turn_on_pump",
       "",
       FUNC_ARG_TYPE_VOID,
-      &function_turn_on_pump,
-      -1
+      &function_turn_on_pump
   );
 
   capabilities_add_function(
@@ -183,8 +236,7 @@ int main() {
       "turn_off_pump",
       "",
       FUNC_ARG_TYPE_VOID,
-      &function_turn_off_pump,
-      -1
+      &function_turn_off_pump
   );
 
   capabilities_add_function(
@@ -192,8 +244,7 @@ int main() {
       "turn_on_pump_n_secs",
       "Turn on the pump for N seconds.",
       FUNC_ARG_TYPE_INT,
-      &function_turn_on_pump_for_secs,
-      -1
+      &function_turn_on_pump_for_secs
   );
 
   LOG_INF("Starting main loop");

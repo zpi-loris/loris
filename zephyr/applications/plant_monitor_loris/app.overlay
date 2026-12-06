@@ -16,6 +16,18 @@
   };
 };
 
+&spi2 {
+  status = "disabled";
+};
+
+&i2c0 {
+  status = "disabled";
+};
+
+&rtc_timer {
+  status = "okay";
+  wakeup-source;
+};
 
 &adc0 {
     status = "okay";
@@ -35,25 +47,27 @@
 
 &pinctrl {
   ledc0_default: ledc0_default {
-    // function led green
     group1 {
       pinmux =
         <LEDC_CH0_GPIO22>, // fn-led-green
 
         // In prod
-        /* <LEDC_CH1_GPIO1>, // fn-led-yellow */
-        /* <LEDC_CH2_GPIO3>, // fn-led-red */
+        <LEDC_CH1_GPIO1>, // fn-led-yellow
+        <LEDC_CH2_GPIO3>, // fn-led-red
 
         // When testing to keep UART
-        <LEDC_CH1_GPIO25>, // fn-led-yellow
-        <LEDC_CH2_GPIO26>, // fn-led-red
+        /* <LEDC_CH1_GPIO25>, // fn-led-yellow */
+        /* <LEDC_CH2_GPIO26>, // fn-led-red */
 
         <LEDC_CH3_GPIO15>, // info-led-red
         <LEDC_CH4_GPIO2>, // info-led-green
         <LEDC_CH5_GPIO4>; // info-led-blue
-      output-enable;
+        output-enable;
+        bias-pull-down;
+        sleep-hold-en;
     };
   };
+
 };
 
 &ledc0 {

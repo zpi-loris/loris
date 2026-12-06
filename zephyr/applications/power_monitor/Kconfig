@@ -1,0 +1,9 @@
+menu "Power monitor"
+
+config POWER_MONITOR_FREQ_HZ
+  int "Sampling frequency in Hz"
+  default 100
+
+endmenu
+
+source "Kconfig.zephyr"

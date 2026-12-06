@@ -8,7 +8,7 @@
 		(title "loris MVP edge device example")
 		(date "2026-11-10")
 		(rev "0.1")
-		(comment 4 "Authors: Jan Kubów, Tomasz Gadziński")
+		(comment 4 "Authors: Tomasz Gadziński")
 	)
 	(lib_symbols
 		(symbol "Custom_RF_Modules:SX1276_Module"

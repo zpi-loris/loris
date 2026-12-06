@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Tomasz Gadziński
+ *
+ * SPDX-License-Identifier: MIT
+ */
 #include <stdio.h>
 #include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/buzzer.h>
