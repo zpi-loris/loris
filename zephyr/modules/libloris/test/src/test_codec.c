@@ -436,8 +436,7 @@ ZTEST(codec_uplink, test_encodes_and_decodes_capabilities) {
                      .len = 18,
                      .src_type = STR_SRC_STATIC },
     .arg_type = FUNC_ARG_TYPE_VOID,
-    .call_function = NULL,
-    .wake_interval_sec = 0,
+    .call_function = NULL
   };
   function_t f2 = {
     .id = 11,
@@ -446,8 +445,7 @@ ZTEST(codec_uplink, test_encodes_and_decodes_capabilities) {
                      .len = 39,
                      .src_type = STR_SRC_STATIC },
     .arg_type = FUNC_ARG_TYPE_INT,
-    .call_function = NULL,
-    .wake_interval_sec = 10,
+    .call_function = NULL
   };
 
   uplink_t ul =

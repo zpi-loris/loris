@@ -136,8 +136,7 @@ ZTEST(capabilities, test_add_functions_to_capabilities) {
           "do_sth_int",
           "does sth 1",
           FUNC_ARG_TYPE_INT,
-          &do_sth_int,
-          0
+          &do_sth_int
       ),
       OK
   );
@@ -147,8 +146,7 @@ ZTEST(capabilities, test_add_functions_to_capabilities) {
           "do_sth float",
           "does sth 2",
           FUNC_ARG_TYPE_FLOAT,
-          &do_sth_float,
-          3
+          &do_sth_float
       ),
       OK
   );
