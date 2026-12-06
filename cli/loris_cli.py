@@ -911,7 +911,7 @@ remove_device_subparser.add_argument(
 remove_device_subparser.add_argument(
     "device", type=str, help="Friendly name (default) or EUI (-d) of the device"
 )
-remove_device_subparser.set_defaults(func=replace_device)
+remove_device_subparser.set_defaults(func=remove_device)
 
 # Invoke: `loris device invoke [-d] [-i] <device> <function> [-a arg]`
 invoke_device_subparser = device_subparsers.add_parser(
