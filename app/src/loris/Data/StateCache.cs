@@ -91,4 +91,20 @@ public sealed class StateCache : IStateCache
         Guid sensorId,
         [MaybeNullWhen(false)] out SensorReading reading
     ) => _lastReadings.TryGetValue(sensorId, out reading);
+
+    public bool Remove(Guid deviceId)
+    {
+        if (!_deviceToDevEui.TryGetValue(deviceId, out var devEui))
+            return false;
+
+        _deviceToDevEui.Remove(deviceId);
+        _devEuiToDevice.Remove(devEui);
+
+        var keysToRemove = _sensorMapping.Keys.Where(pair => pair.Item1 == devEui).ToList();
+        foreach (var key in keysToRemove)
+        {
+            _sensorMapping.Remove(key);
+        }
+        return true;
+    }
 }
