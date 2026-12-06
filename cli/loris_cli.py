@@ -899,7 +899,7 @@ replace_device_subparser.set_defaults(func=replace_device)
 remove_device_subparser = device_subparsers.add_parser(
     "remove", help="Remove the device"
 )
-disconnect_subparser.add_argument(
+remove_device_subparser.add_argument(
     "-f", "--force", help="Force remove", action="store_true"
 )
 remove_device_subparser.add_argument(
