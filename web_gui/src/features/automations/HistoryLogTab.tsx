@@ -1,4 +1,4 @@
-import { Badge, Group, Paper, Stack, Table, Text, Tooltip } from '@mantine/core';
+import { Badge, Group, Paper, ScrollArea, Stack, Table, Text, Tooltip } from '@mantine/core';
 import { IconCheck, IconX } from '@tabler/icons-react';
 import type { AutomationLogResponse } from '../../api/types';
 import { EmptyState, QueryContent } from '../../components/QueryState';
@@ -67,33 +67,35 @@ function Conditions({ log }: { log: AutomationLogResponse }) {
 
 function LogTable({ logs }: { logs: AutomationLogResponse[] }) {
     return (
-        <Paper withBorder>
-            <Table striped highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-                <Table.Thead bg="gray.1">
-                    <Table.Tr>
-                        <Table.Th w={170}>Timestamp</Table.Th>
-                        <Table.Th>Trigger</Table.Th>
-                        <Table.Th>Conditions</Table.Th>
-                        <Table.Th>Action</Table.Th>
-                        <Table.Th w={140}>Result</Table.Th>
-                    </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                    {logs.map((log, i) => (
-                        <Table.Tr key={`${log.time}-${i}`} style={{ verticalAlign: 'top' }}>
-                            <Table.Td>{log.time ? formatDateTime(log.time) : '—'}</Table.Td>
-                            <Table.Td>{log.trigger ? <RuleItem dto={log.trigger} /> : <Empty />}</Table.Td>
-                            <Table.Td>
-                                <Conditions log={log} />
-                            </Table.Td>
-                            <Table.Td>{log.action ? <RuleItem dto={log.action} /> : <Empty />}</Table.Td>
-                            <Table.Td>
-                                <ResultBadge log={log} />
-                            </Table.Td>
+        <Paper withBorder style={{ overflow: 'hidden' }}>
+            <ScrollArea.Autosize mah="calc(100vh - 280px)" type="auto">
+                <Table stickyHeader striped highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
+                    <Table.Thead bg="gray.1">
+                        <Table.Tr>
+                            <Table.Th w={170}>Timestamp</Table.Th>
+                            <Table.Th>Trigger</Table.Th>
+                            <Table.Th>Conditions</Table.Th>
+                            <Table.Th>Action</Table.Th>
+                            <Table.Th w={140}>Result</Table.Th>
                         </Table.Tr>
-                    ))}
-                </Table.Tbody>
-            </Table>
+                    </Table.Thead>
+                    <Table.Tbody>
+                        {logs.map((log, i) => (
+                            <Table.Tr key={`${log.time}-${i}`} style={{ verticalAlign: 'top' }}>
+                                <Table.Td>{log.time ? formatDateTime(log.time) : '—'}</Table.Td>
+                                <Table.Td>{log.trigger ? <RuleItem dto={log.trigger} /> : <Empty />}</Table.Td>
+                                <Table.Td>
+                                    <Conditions log={log} />
+                                </Table.Td>
+                                <Table.Td>{log.action ? <RuleItem dto={log.action} /> : <Empty />}</Table.Td>
+                                <Table.Td>
+                                    <ResultBadge log={log} />
+                                </Table.Td>
+                            </Table.Tr>
+                        ))}
+                    </Table.Tbody>
+                </Table>
+            </ScrollArea.Autosize>
         </Paper>
     );
 }
