@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getAutomationLogs } from '../../api/endpoints';
+import { getAutomationLogs, getAutomations } from '../../api/endpoints';
 import { queryKeys } from '../../api/queryKeys';
 import { REFETCH_INTERVAL_MS } from '../../config.ts';
 
@@ -16,5 +16,13 @@ export function useAutomationLogs() {
             return [...logs].sort((a, b) => timeOf(b.time) - timeOf(a.time));
         },
         refetchInterval: REFETCH_INTERVAL_MS,
+    });
+}
+
+export function useAutomations() {
+    return useQuery({
+        queryKey: queryKeys.automations,
+        queryFn: ({ signal }) => getAutomations(signal),
+        refetchInterval: 30_000,
     });
 }

@@ -1,4 +1,5 @@
 import type {
+    AutomationDto,
     AutomationLogResponse,
     CreateUserRequest,
     DeviceDetailsResponse,
@@ -81,3 +82,5 @@ export const getAutomationLogs = (from: Date, to: Date, signal?: AbortSignal) =>
         signal,
     });
 
+export const getAutomations = (signal?: AbortSignal) =>
+    apiFetch<AutomationDto[]>('/api/automations', { signal });
