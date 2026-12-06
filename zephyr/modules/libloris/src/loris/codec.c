@@ -503,6 +503,8 @@ result_t encode_downlink(
     pb_dl.payload.call.function_id = dl->payload.call.function_id;
     pb_dl.payload.call.which_value = dl->payload.call.which_value;
     switch (dl->payload.call.which_value) {
+    case CALL_VALUE_VOID:
+      break;
     case CALL_VALUE_INT:
       pb_dl.payload.call.value.int_val = dl->payload.call.value.int_val;
       break;
