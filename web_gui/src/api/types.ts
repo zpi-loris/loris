@@ -6,13 +6,6 @@ export type DeviceStatus = 'pending' | 'ignored' | 'active' | 'disconnected';
 export type SensorValueType = 'unspecified' | 'int' | 'float' | 'text' | 'bool';
 export type FuncArgType = 'unspecified' | 'void' | 'int' | 'float' | 'string' | 'bool';
 
-export interface ProblemDetails {
-    type?: string | null;
-    title?: string | null;
-    status?: NumberLike | null;
-    detail?: string | null;
-    instance?: string | null;
-}
 
 export type SensorSemantics =
     | 'unspecified'
