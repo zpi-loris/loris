@@ -9,4 +9,6 @@ export const queryKeys = {
     readingsRoot: ['readings'] as const,
     readings: (sensorId: Uuid, range: string) =>
         ['readings', sensorId, range] as const,
+    automations: ['automations'] as const,
+    automationLogs: (range: string) => ['automations', 'logs', range] as const,
 };

@@ -1,6 +1,7 @@
 import { Stack, Tabs } from '@mantine/core';
 import { useNavigate } from 'react-router';
 import { PageHeader } from '../../components/PageHeader.tsx';
+import { HistoryLogTab } from './HistoryLogTab.tsx';
 
 type Tab = 'active' | 'history';
 const TAB_PATHS: Record<Tab, string> = { active: '/automations', history: '/automations/logs' };
@@ -21,6 +22,10 @@ export function AutomationsPage({ tab }: { tab: Tab }) {
                     <Tabs.Tab value="history" style={{ cursor: 'pointer' }}>Automated Actions History Log</Tabs.Tab>
                 </Tabs.List>
             </Tabs>
+
+            {tab === 'history' && (
+                <HistoryLogTab />
+            )}
         </Stack>
     );
 }
