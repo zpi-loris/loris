@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Loris.Automations;
 using Loris.Data;
 using Loris.Events;
+using Loris.IntegrationTests.Fakes;
 using Loris.Jobs;
 using Loris.Models;
 using Loris.Protocol;
@@ -12,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace loris.IntegrationTests.Jobs;
+namespace Loris.IntegrationTests.Jobs;
 
 [Collection(LorisApplicationFactory.CollectionKey)]
 public sealed class PreStartupAutomationJobTests(LorisApplicationFactory appFactory)

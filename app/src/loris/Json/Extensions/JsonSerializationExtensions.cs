@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Loris.Extensions;
+namespace Loris.Json.Extensions;
 
 public static class JsonSerializationExtensions
 {

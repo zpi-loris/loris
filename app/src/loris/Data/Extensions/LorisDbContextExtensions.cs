@@ -2,7 +2,7 @@ using Loris.Data;
 using Loris.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Loris.Extensions;
+namespace Loris.Data.Extensions;
 
 public static class LorisDbContextExtensions
 {

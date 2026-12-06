@@ -1,13 +1,14 @@
 using System.Net;
 using Loris.Contracts.Sensor;
 using Loris.Data;
-using loris.IntegrationTests.Extensions;
+using Loris.IntegrationTests.Extensions;
+using Loris.IntegrationTests.Fakes;
 using Loris.Models;
 using Loris.Protocol;
 using Loris.Results;
-using static loris.IntegrationTests.Helpers.SeedingHelpers;
+using static Loris.IntegrationTests.Helpers.SeedingHelpers;
 
-namespace loris.IntegrationTests.Controllers;
+namespace Loris.IntegrationTests.Controllers;
 
 [Collection(LorisApplicationFactory.CollectionKey)]
 public sealed class SensorsControllerTests(LorisApplicationFactory timescaleDbApplicationFactory)

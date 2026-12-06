@@ -3,9 +3,9 @@ using Loris.Background;
 using Loris.Channels;
 using Loris.Config;
 using Loris.Data;
+using Loris.Downlinks;
 using Loris.Jobs;
 using Loris.MQTT.Client;
-using loris.Services;
 using Loris.Services;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -53,11 +53,13 @@ builder.Services.AddHostedService<DeviceChannelConsumer>();
 builder.Services.AddHostedService<DbWriteChannelConsumer>();
 builder.Services.AddHostedService<EventChannelConsumer>();
 builder.Services.AddHostedService<TimeEventProducer>();
+builder.Services.AddHostedService<ConfirmedDownlinkWorker>();
 
-// Configure handlers for each channel consumer
+// Configure handlers for each ingestion channels consumers
 builder.Services.AddSingleton<IDeviceChannelHandler, DeviceChannelHandler>();
 builder.Services.AddSingleton<IDbWriteChannelHandler, DbWriteChannelHandler>();
 builder.Services.AddSingleton<IEventChannelHandler, EventChannelHandler>();
+builder.Services.AddSingleton<IAckChannelHandler, AckChannelHandler>();
 
 // Register all custom automations blocks compilers
 builder.Services.AddConfigAutomationsCompilers();

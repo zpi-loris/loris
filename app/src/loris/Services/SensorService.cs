@@ -6,7 +6,7 @@ using Loris.Results;
 using Loris.Results.Errors;
 using Microsoft.EntityFrameworkCore;
 
-namespace loris.Services;
+namespace Loris.Services;
 
 public class SensorService(LorisDbContext ctx) : ISensorService
 {

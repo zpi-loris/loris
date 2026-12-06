@@ -35,6 +35,17 @@ public static class IngestionChannelsConfig
             builder.Services.AddSingleton(eventChannel.Writer);
             builder.Services.AddSingleton(eventChannel.Reader);
 
+            var ackChannel = AsyncChannel.CreateBounded<AckMessage>(
+                new BoundedChannelOptions(capacity: 1_000)
+                {
+                    FullMode = BoundedChannelFullMode.Wait,
+                    SingleWriter = true,
+                    SingleReader = true,
+                }
+            );
+            builder.Services.AddSingleton(ackChannel.Writer);
+            builder.Services.AddSingleton(ackChannel.Reader);
+
             return builder;
         }
     }

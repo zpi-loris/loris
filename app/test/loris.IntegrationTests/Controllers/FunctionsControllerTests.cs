@@ -2,7 +2,7 @@ using Loris.Data;
 using Loris.Models;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace loris.IntegrationTests.Controllers;
+namespace Loris.IntegrationTests.Controllers;
 
 [Collection(LorisApplicationFactory.CollectionKey)]
 public class FunctionsControllerTests(LorisApplicationFactory timescaleDbApplicationFactory)

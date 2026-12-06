@@ -14,7 +14,7 @@ public static class ChirpstackDeviceServiceClientExtensions
 
     extension(DeviceService.DeviceServiceClient client)
     {
-        public async Task<Result> EnqueueDownlinkAsync(
+        public async Task<Result<Guid>> EnqueueDownlinkAsync(
             Downlink downlink,
             DevEui devEui,
             CancellationToken ct = default
@@ -24,7 +24,7 @@ public static class ChirpstackDeviceServiceClientExtensions
             {
                 QueueItem = new DeviceQueueItem()
                 {
-                    Confirmed = false,
+                    Confirmed = true,
                     Data = downlink.ToByteString(),
                     DevEui = devEui.ToString(),
                     FPort = 1,
@@ -33,33 +33,28 @@ public static class ChirpstackDeviceServiceClientExtensions
 
             try
             {
-                await client.EnqueueAsync(
+                var response = await client.EnqueueAsync(
                     req,
                     cancellationToken: ct,
                     deadline: DateTime.UtcNow.AddSeconds(REQUEST_DEADLINE_SEC)
                 );
+                return Guid.Parse(response.Id);
             }
             catch (RpcException ex)
             {
                 return ex.StatusCode switch
                 {
-                    StatusCode.DeadlineExceeded => Result.Failure(
-                        DownlinkErrors.DeadlineExceeded()
-                    ),
+                    StatusCode.DeadlineExceeded => DownlinkErrors.DeadlineExceeded(),
                     //
                     // TODO: apparently chirpstack is sending unauthenticated, even
                     // when the token is valid, but it can't find any device with the given DevEUI.
                     // This is a bug in chirpstack and i don't know how to handle it yet.
-                    StatusCode.Unauthenticated => Result.Failure(
-                        DownlinkErrors.Unauthenticated(devEui)
-                    ),
-
+                    StatusCode.Unauthenticated => DownlinkErrors.Unauthenticated(devEui),
+                    //
                     // TODO: Handle other exceptions if needed
-                    _ => Result.Failure(DownlinkErrors.Failed(ex.Message)),
+                    _ => DownlinkErrors.Failed(ex.Message),
                 };
             }
-
-            return Result.Success();
         }
     }
 }

@@ -15,19 +15,22 @@ public class DeviceChannelHandler(
     IStateCache stateCache,
     ILogger<DeviceChannelHandler> logger,
     ChannelWriter<IEventMessage> eventChannelWriter,
-    ChannelWriter<IDbWriteMessage> dbWriteChannelWriter
+    ChannelWriter<IDbWriteMessage> dbWriteChannelWriter,
+    ChannelWriter<AckMessage> ackChannelWriter
 ) : IDeviceChannelHandler
 {
     private readonly ILogger<DeviceChannelHandler> _logger = logger;
     private readonly IStateCache _stateCache = stateCache;
     private readonly ChannelWriter<IEventMessage> _eventChannelWriter = eventChannelWriter;
     private readonly ChannelWriter<IDbWriteMessage> _dbWriteChannel = dbWriteChannelWriter;
+    private readonly ChannelWriter<AckMessage> _ackChannelWriter = ackChannelWriter;
 
     public Task HandleAsync(IDeviceMessage message, CancellationToken stoppingToken)
     {
         return message switch
         {
             UplinkMessage uplinkMessage => HandleUplinkAsync(uplinkMessage, stoppingToken),
+            AckMessage ackMessage => HandleAckAsync(ackMessage, stoppingToken),
             _ => Task.CompletedTask,
         };
     }
@@ -55,6 +58,18 @@ public class DeviceChannelHandler(
             ),
             _ => Task.CompletedTask,
         };
+    }
+
+    private async Task HandleAckAsync(AckMessage message, CancellationToken stoppingToken)
+    {
+        if (!_stateCache.TryGetDevice(message.DevEui, out var _))
+        {
+            _logger.AckReceivedForUnknownDevice(message.DevEui);
+            return;
+        }
+
+        // pass the ack message to other background worker, to release this worker thread for other events
+        await _ackChannelWriter.WriteAsync(message, stoppingToken);
     }
 
     private async Task HandleReportAsync(
@@ -168,7 +183,6 @@ public class DeviceChannelHandler(
         // early drop if not accepted
         if (!_stateCache.TryGetDevice(devEui, out var device))
         {
-            // BUG: IT SHOULD SEND PINGS BEFORE BEING ACCEPTED
             _logger.DeviceNotSeen(devEui, "Ping");
             return;
         }

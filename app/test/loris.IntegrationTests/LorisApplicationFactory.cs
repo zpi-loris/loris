@@ -1,7 +1,7 @@
 using System.Data.Common;
 using Loris.Auth;
 using Loris.Data;
-using loris.IntegrationTests.Fakes;
+using Loris.IntegrationTests.Fakes;
 using Loris.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -10,7 +10,7 @@ using Npgsql;
 using Respawn;
 using Testcontainers.PostgreSql;
 
-namespace loris.IntegrationTests;
+namespace Loris.IntegrationTests;
 
 public sealed class LorisApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {

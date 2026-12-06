@@ -102,9 +102,9 @@ public class ChirpstackIntegration(
     {
         var subscribeOptionsBuilder = mqttFactory.CreateSubscribeOptionsBuilder();
 
-        MqttTopicTemplate template = _topicTemplate;
         foreach (var (eventName, _) in _routingTable)
         {
+            MqttTopicTemplate template = _topicTemplate;
             if (_settings.ApplicationId is Guid value)
             {
                 template = template.TrySetParameter(APP_ID_PLACEHOLDER, value.ToString());
