@@ -3,7 +3,7 @@ using Loris.Automations;
 using Loris.Automations.Actions;
 using Loris.Automations.Conditions;
 using Loris.Automations.Triggers;
-using Loris.Extensions;
+using Loris.Json.Extensions;
 
 namespace Loris.Models;
 

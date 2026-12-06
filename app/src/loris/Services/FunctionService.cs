@@ -1,10 +1,10 @@
 using Loris.Contracts.Function;
 using Loris.Data;
+using Loris.Downlinks;
 using Loris.Models;
 using Loris.Protocol;
 using Loris.Results;
 using Loris.Results.Errors;
-using loris.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Loris.Services;

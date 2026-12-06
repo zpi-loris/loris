@@ -1,7 +1,7 @@
 using Loris.Contracts.Sensor;
 using Loris.Results;
 
-namespace loris.Services;
+namespace Loris.Services;
 
 public interface ISensorService
 {

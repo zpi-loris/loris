@@ -1,11 +1,12 @@
 using Loris.Data;
+using Loris.IntegrationTests.Fakes;
 using Loris.Jobs;
 using Loris.Models;
 using Loris.Protocol;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace loris.IntegrationTests.Jobs;
+namespace Loris.IntegrationTests.Jobs;
 
 [Collection(LorisApplicationFactory.CollectionKey)]
 public sealed class PreStartupStateCacheJobTests(LorisApplicationFactory appFactory)

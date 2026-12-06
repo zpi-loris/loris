@@ -1,19 +1,16 @@
 using System.Net;
 using Loris.Contracts.Device;
 using Loris.Data;
-using loris.IntegrationTests.Extensions;
-using loris.IntegrationTests.Fakes;
+using Loris.IntegrationTests.Extensions;
+using Loris.IntegrationTests.Fakes;
 using Loris.Models;
 using Loris.Protocol;
 using Loris.Results;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Options;
-using static loris.IntegrationTests.Helpers.SeedingHelpers;
+using static Loris.IntegrationTests.Helpers.SeedingHelpers;
 
 [assembly: CaptureConsole]
 
-namespace loris.IntegrationTests.Controllers;
+namespace Loris.IntegrationTests.Controllers;
 
 [Collection(LorisApplicationFactory.CollectionKey)]
 public sealed class DevicesControllerTests(LorisApplicationFactory timescaleDbApplicationFactory)

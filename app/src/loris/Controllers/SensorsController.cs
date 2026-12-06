@@ -1,7 +1,7 @@
 using Loris.Contracts.Sensor;
 using Loris.Controllers.Extensions;
 using Loris.OpenApi;
-using loris.Services;
+using Loris.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Loris.Controllers;

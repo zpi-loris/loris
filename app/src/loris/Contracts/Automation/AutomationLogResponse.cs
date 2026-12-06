@@ -2,7 +2,7 @@ using System.Text.Json;
 using Loris.Automations.Actions;
 using Loris.Automations.Conditions;
 using Loris.Automations.Triggers;
-using Loris.Extensions;
+using Loris.Json.Extensions;
 using Loris.Models;
 
 namespace Loris.Contracts.Automation;

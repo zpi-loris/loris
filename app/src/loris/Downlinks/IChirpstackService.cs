@@ -2,7 +2,7 @@ using Loris.Models;
 using Loris.Protocol;
 using Loris.Results;
 
-namespace loris.Services;
+namespace Loris.Downlinks;
 
 public interface IChirpstackService
 {

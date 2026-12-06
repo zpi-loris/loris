@@ -7,7 +7,7 @@ using Loris.Protocol;
 using Loris.Results;
 using Loris.Results.Errors;
 
-namespace loris.Services;
+namespace Loris.Downlinks;
 
 public class ChirpstackService(
     ILogger<ChirpstackService> logger,
@@ -23,15 +23,19 @@ public class ChirpstackService(
     {
         var downlink = new Downlink { Ping = new DownPing { Type = DownPingType.Hello } };
         var result = await _downlinkClient.EnqueueDownlinkAsync(downlink, devEui, ct);
-        if (result.IsSuccess)
-        {
-            _logger.DownlinkScheduled(devEui, downlink);
-        }
-        else
-        {
-            _logger.DownlinkFailed(devEui, result.Error.Description);
-        }
-        return result;
+        return result.Match(
+            (id) =>
+            {
+                _logger.LogInformation("Downlink scheduled with Id {DownlinkId}", id);
+                _logger.DownlinkScheduled(devEui, downlink);
+                return Result.Success();
+            },
+            (err) =>
+            {
+                _logger.DownlinkFailed(devEui, result.Error.Description);
+                return err;
+            }
+        );
     }
 
     public Task<Result> AcceptAsync(Guid deviceId, CancellationToken ct = default)
@@ -57,15 +61,19 @@ public class ChirpstackService(
     {
         var downlink = new Downlink { Call = call };
         var result = await _downlinkClient.EnqueueDownlinkAsync(downlink, devEui, ct);
-        if (result.IsSuccess)
-        {
-            _logger.DownlinkScheduled(devEui, downlink);
-        }
-        else
-        {
-            _logger.DownlinkFailed(devEui, result.Error.Description);
-        }
-        return result;
+        return result.Match(
+            (id) =>
+            {
+                _logger.LogInformation("Downlink scheduled with Id {DownlinkId}", id);
+                _logger.DownlinkScheduled(devEui, downlink);
+                return Result.Success();
+            },
+            (err) =>
+            {
+                _logger.DownlinkFailed(devEui, result.Error.Description);
+                return err;
+            }
+        );
     }
 
     public Task<Result> CallFunctionAsync(Guid deviceId, Call call, CancellationToken ct = default)
@@ -87,15 +95,19 @@ public class ChirpstackService(
     {
         var downlink = new Downlink { Ping = new DownPing { Type = DownPingType.Disconnect } };
         var result = await _downlinkClient.EnqueueDownlinkAsync(downlink, devEui, ct);
-        if (result.IsSuccess)
-        {
-            _logger.DownlinkScheduled(devEui, downlink);
-        }
-        else
-        {
-            _logger.DownlinkFailed(devEui, result.Error.Description);
-        }
-        return result;
+        return result.Match(
+            (id) =>
+            {
+                _logger.LogInformation("Downlink scheduled with Id {DownlinkId}", id);
+                _logger.DownlinkScheduled(devEui, downlink);
+                return Result.Success();
+            },
+            (err) =>
+            {
+                _logger.DownlinkFailed(devEui, result.Error.Description);
+                return err;
+            }
+        );
     }
 
     public Task<Result> DisconnectAsync(Guid deviceId, CancellationToken ct = default)
