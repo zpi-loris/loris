@@ -5,110 +5,170 @@
 #include "loris/models/report.h"
 #include "loris/models/sensor.h"
 #include "loris/result.h"
-#include "zephyr/drivers/adc.h"
-#include "zephyr/dt-bindings/pwm/pwm.h"
-#include "zephyr/kernel.h"
-#include "zephyr/sleep.h"
+#include "loris/utils.h"
 
 #include <zephyr/device.h>
+#include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/pwm.h>
+#include <zephyr/drivers/sensor.h>
+#include <zephyr/dt-bindings/pwm/pwm.h>
+#include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/lorawan/lorawan.h>
+#include <zephyr/pm/policy.h>
+#include <zephyr/pm/state.h>
+#include <zephyr/sleep.h>
 #include <zephyr/sys/printk.h>
 
-#define LORAWAN_DEV_EUI { 0x53, 0xB9, 0xFB, 0xD4, 0x29, 0x1B, 0x9E, 0x36 }
-#define LORAWAN_JOIN_EUI { 0x5C, 0xE1, 0xC1, 0x6C, 0x81, 0x69, 0xFC, 0xBA }
+#define LORAWAN_DEV_EUI { 0xC1, 0x01, 0x9A, 0xE8, 0x69, 0x8E, 0xCE, 0xEB }
+#define LORAWAN_JOIN_EUI { 0x50, 0x60, 0xAC, 0x5B, 0xD9, 0xB5, 0x0B, 0xB1 }
 #define LORAWAN_APP_KEY                                                        \
-  { 0xF9, 0xC6, 0xC2, 0xA7, 0x30, 0xF3, 0xA6, 0xA8,                            \
-    0xC4, 0xB2, 0xBE, 0x10, 0xD3, 0x0D, 0x91, 0x45 }
+  { 0xB9, 0x2B, 0x9B, 0x41, 0x34, 0xC1, 0xD2, 0x0E,                            \
+    0xC4, 0x34, 0x73, 0x46, 0x20, 0x92, 0x89, 0xB2 }
 
 LOG_MODULE_REGISTER(lorawan_main_test, LOG_LEVEL_INF);
 
 #define REJOIN_RETRY_SECONDS 30
 
-#define STEP PWM_USEC(100)
-
 static const struct pwm_dt_spec servo = PWM_DT_SPEC_GET(DT_NODELABEL(servo));
-static const uint32_t min_pulse = DT_PROP(DT_NODELABEL(servo), min_pulse);
 static const uint32_t max_pulse = DT_PROP(DT_NODELABEL(servo), max_pulse);
-static const struct adc_dt_spec weight_sensor_adc =
-    ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), weight);
+const struct device* hx = DEVICE_DT_GET(DT_NODELABEL(hx711));
 
-static int32_t weight_sensor_adc_buf[1] = { 0 };
-static struct adc_sequence weight_sensor_adc_seq = {
-  .buffer = &weight_sensor_adc_buf,
-  .buffer_size = sizeof(weight_sensor_adc_buf),
-};
+bool is_calibrating = false;
+// Have to calibrate atleast once before reporting to omit noise from graph
+bool calibrated = false;
 
-bool read_weight(
-    const struct adc_dt_spec* adc,
-    const struct adc_sequence* adc_seq,
-    int32_t* adc_buf,
-    float* out
-) {
-  if (adc_read_dt(adc, adc_seq) < 0) {
-    LOG_ERR("Error reading weight raw");
+float tare = 0;
+capabilities_t capabilities;
+
+/* ===== Sensors ===== */
+bool get_weight(struct sensor_value* val) {
+  int ret = sensor_sample_fetch(hx);
+  if (ret != 0) {
+    LOG_ERR("Fetching from sensor failed: %d", ret);
     return false;
   }
-
-  LOG_INF("Weight raw=%d", adc_buf[0]);
-
-  int32_t weight_mv = adc_buf[0];
-  if (adc_raw_to_millivolts_dt(adc, &weight_mv) != 0) {
-    LOG_WRN("Couldn't convert raw weight to mV");
+  ret = sensor_channel_get(hx, SENSOR_CHAN_VOLTAGE, val);
+  if (ret != 0) {
+    LOG_ERR("Reading from sensor failed: %d", ret);
     return false;
   }
-
-  LOG_INF("Weight as voltage U=%dmV", weight_mv);
-
-  *out = weight_mv;
-
   return true;
 }
 
 result_t report_weight(report_t* out, sensor_t* sensor) {
   LOG_INF("Reporting weight");
 
-  float weight;
-  if (!read_weight(
-          &weight_sensor_adc,
-          &weight_sensor_adc_seq,
-          weight_sensor_adc_buf,
-          &weight
-      )) {
-    LOG_WRN("Reading moisture failed");
+  if (!calibrated) {
+    LOG_WRN("Not reporting as the weight was never calibrated");
     return ERROR;
   }
 
-  *out = (report_t){
-    .sensor_id = sensor->id,
-    .which_value = REPORT_VALUE_FLOAT,
-    .value.float_val = weight,
+  if (is_calibrating) {
+    LOG_WRN("Not reporting as the weight is being calibrated");
+    return ERROR;
+  }
+
+  struct sensor_value val;
+  if (!get_weight(&val)) {
+    return ERROR;
   };
+
+  float measure = (sensor_value_to_float(&val) - tare) * 160000000;
+
+  if (measure < 0) {
+    measure *= -1;
+  }
+
+  *out = (report_t){ .sensor_id = sensor->id,
+                     .which_value = REPORT_VALUE_FLOAT,
+                     .value.float_val = measure };
 
   return OK;
 }
 
-result_t dispense_food(void* duration) {
-  int* dispenser_duration = duration;
-
+/* ===== Functions ===== */
+bool turn_on_servo() {
   if (!pwm_is_ready_dt(&servo)) {
     LOG_ERR("PWM servo device not ready");
-    return ERROR;
+    return false;
   }
 
   int ret = pwm_set_pulse_dt(&servo, max_pulse);
   if (ret < 0) {
     LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
-    return ERROR;
+    return false;
+  }
+  return true;
+}
+
+bool turn_off_servo() {
+  if (!pwm_is_ready_dt(&servo)) {
+    LOG_ERR("PWM servo device not ready");
+    return false;
   }
 
-  k_sleep(K_SECONDS(*dispenser_duration));
+  int ret = pwm_set_pulse_dt(&servo, 0);
+  if (ret < 0) {
+    LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
+    return false;
+  }
+  return true;
+}
 
-  ret = pwm_set_pulse_dt(&servo, min_pulse);
+result_t tare_weight(void* unused) {
+  is_calibrating = true;
+  struct sensor_value val;
+  tare = 0;
+
+  for (int i = 0; i < 5; i++) {
+    if (!get_weight(&val)) {
+      is_calibrating = false;
+      return ERROR;
+    }
+    k_sleep(K_SECONDS(3));
+    tare += sensor_value_to_float(&val);
+  }
+  tare /= 5;
+
+  LOG_INF("Calibrated weight, new tare is %f", (double)tare);
+  is_calibrating = false;
+  calibrated = true;
+  return OK;
+}
+
+result_t turn_on(void* unused) {
+  if (!turn_on_servo()) {
+    turn_off_servo();
+    return ERROR;
+  }
   return OK;
 };
 
+result_t turn_off(void* unused) {
+  if (!turn_off_servo()) {
+    return ERROR;
+  }
+  return OK;
+};
+
+result_t turn_on_n_seconds(void* duration) {
+  int seconds = *(int*)duration;
+
+  if (!turn_on_servo()) {
+    return ERROR;
+  }
+
+  LOG_DBG("Going to sleep for %d seconds", seconds);
+  k_sleep(K_SECONDS(seconds));
+
+  if (!turn_off_servo()) {
+    return ERROR;
+  }
+  return OK;
+};
+
+/* ==== Setup ==== */
 bool setup_devices(void) {
   LOG_INF("Setting up devices");
 
@@ -117,11 +177,11 @@ bool setup_devices(void) {
     LOG_ERR("Servo is not ready!");
     return false;
   }
-  if (adc_channel_setup_dt(&weight_sensor_adc)) {
-    LOG_ERR("Error configuring weight sensor ADC!");
-    return false;
+
+  if (!device_is_ready(hx)) {
+    printk("HX711 is not ready");
+    return 0;
   }
-  adc_sequence_init_dt(&weight_sensor_adc, &weight_sensor_adc_seq);
 
   LOG_INF("Devices setup finished successfully");
   return true;
@@ -146,18 +206,16 @@ int main() {
   }
 
   lr_lw_set_adr_mode(false);
-  if (lr_lw_set_datarate(LORAWAN_DR_3) != LR_LW_OK) {
+  if (lr_lw_set_datarate(LORAWAN_DR_5) != LR_LW_OK) {
     LOG_ERR("Failed to set datarate!");
   }
   lr_lw_set_adr_mode(true);
 
-  capabilities_t capabilities;
-
   capabilities_init(&capabilities, "food_dispenser", DEVICE_CLASS_A);
   capabilities_add_sensor(
       &capabilities,
-      "Bowl weight",
-      "The weight of the feeding bowl",
+      "weight_measure",
+      "Measure feeder item weight",
       SENSOR_VALUE_TYPE_FLOAT,
       SENSOR_SEMANTICS_WEIGHT,
       "g",
@@ -167,11 +225,34 @@ int main() {
 
   capabilities_add_function(
       &capabilities,
-      "Food dispenser",
-      "Dispenses more food",
+      "turn_on",
+      "Turn on dispenser",
       FUNC_ARG_TYPE_VOID,
-      &dispense_food,
-      30
+      &turn_on
+  );
+
+  capabilities_add_function(
+      &capabilities,
+      "turn_off",
+      "Turn off dispenser",
+      FUNC_ARG_TYPE_VOID,
+      &turn_off
+  );
+
+  capabilities_add_function(
+      &capabilities,
+      "turn_on_n_seconds",
+      "Turn on dispenser for <arg> seconds",
+      FUNC_ARG_TYPE_INT,
+      &turn_on_n_seconds
+  );
+
+  capabilities_add_function(
+      &capabilities,
+      "tare",
+      "Tare weight sensor",
+      FUNC_ARG_TYPE_VOID,
+      &tare_weight
   );
 
   if (!setup_devices()) {
