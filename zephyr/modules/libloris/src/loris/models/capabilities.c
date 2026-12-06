@@ -98,8 +98,7 @@ result_t capabilities_add_function(
     char* name,
     char* description,
     func_arg_type_t func_arg_type,
-    result_t (*call_func)(void*),
-    int32_t wake_interval_sec
+    result_t (*call_func)(void*)
 ) {
   if (capabilities == NULL) {
     return ERROR;
@@ -120,7 +119,6 @@ result_t capabilities_add_function(
                                        .description = s_desc,
                                        .arg_type = func_arg_type,
                                        .call_function = call_func,
-                                       .wake_interval_sec = wake_interval_sec,
                                        .node = { .next = NULL } };
 
   sys_slist_append(&capabilities->functions, &func_buffer[func_id].node);

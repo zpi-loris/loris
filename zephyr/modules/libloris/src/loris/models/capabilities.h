@@ -77,7 +77,6 @@ result_t capabilities_add_sensor(
  * @param description Describes the function on the dashboard
  * @param func_arg_type Type of the argument
  * @param call_function A pointer to the function
- * @param wake_interval_sec When to next wake up after running this function
  *
  * @return result_t enum
  */
@@ -86,8 +85,7 @@ result_t capabilities_add_function(
     char* name,
     char* description,
     func_arg_type_t func_arg_type,
-    result_t (*call_function)(void*),
-    int32_t wake_interval_sec
+    result_t (*call_function)(void*)
 );
 
 #endif
