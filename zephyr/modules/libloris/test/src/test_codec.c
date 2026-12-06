@@ -109,6 +109,9 @@ static const call_downlink_conf_t call_confs[] = {
     {
         .type = CALL_VALUE_BOOL,
         .value.bool_val = true,
+    },
+    {
+        .type = CALL_VALUE_VOID,
     }
 };
 
