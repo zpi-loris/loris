@@ -5,6 +5,7 @@ import type {
     LoginRequest,
     LoginResponse,
     SensorReadingResponse,
+    UpdateMeRequest,
     UserResponse,
     Uuid
 } from './types.ts';
@@ -17,6 +18,9 @@ export async function login(request: LoginRequest): Promise<LoginResponse> {
 }
 
 export const getMe = (signal?: AbortSignal) => apiFetch<UserResponse>('/api/me', { signal });
+
+export const updateMe = (body: UpdateMeRequest) =>
+    apiFetch<UserResponse>('/api/me', { method: 'PATCH', body });
 
 export const getDevices = (status?: DeviceStatus[], signal?: AbortSignal) =>
     apiFetch<DeviceDetailsResponse[]>('/api/devices', { query: { status }, signal });

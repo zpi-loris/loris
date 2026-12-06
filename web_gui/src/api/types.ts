@@ -56,6 +56,10 @@ export interface ProblemDetails {
     instance?: string | null;
 }
 
+export interface ValidationProblemDetails extends ProblemDetails {
+    errors?: Record<string, string[]>;
+}
+
 export interface SensorResponse {
     sensorId: Uuid;
     deviceSensorId: NumberLike;
@@ -111,4 +115,9 @@ export interface UserResponse {
     userId: Uuid;
     username: string;
     role: UserRole;
+}
+
+export interface UpdateMeRequest {
+    username?: string | null;
+    password?: string | null;
 }
