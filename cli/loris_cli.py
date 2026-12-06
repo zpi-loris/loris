@@ -189,7 +189,6 @@ def accept(args):
     except yaml.YAMLError as e:
         print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
         sys.exit(1)
-
     print()
     print_device(device, args.long)
 
@@ -239,6 +238,10 @@ def disconnect(args):
     except yaml.YAMLError as e:
         print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
         sys.exit(1)
+
+    if not isinstance(device, dict) or not device:
+        return
+
     print()
     print_device(device, args.long)
 
@@ -502,6 +505,57 @@ def replace_device(args):
     print()
 
 
+def remove_device(args):
+    headers = {"Accept": "application/json"}
+    params = ""
+    if args.by_eui:
+        request_url = f"{base_url}/devices/by-eui/{args.device}"
+    else:
+        request_url = f"{base_url}/devices/by-name/{args.device}"
+
+    if args.force:
+        params = "force=true"
+
+    try:
+        r = session.delete(request_url, headers=headers, params=params)
+        if not r.ok:
+            print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        device = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    if not isinstance(device, dict) or not device:
+        return
+
+    print_device(device, args.long)
+    print()
+
+
 def invoke_device(args):
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
 
@@ -722,8 +776,9 @@ def users(args):
 
 subparsers = parser.add_subparsers(help="Subcommand help")
 
-
-# Devices
+# =========
+#  Devices
+# =========
 device_subparser = subparsers.add_parser("device", help="Show and manage devices")
 device_subparser.set_defaults(func=lambda _args: device_subparser.print_help())
 
@@ -782,37 +837,21 @@ ignore_subparser.add_argument(
 )
 ignore_subparser.set_defaults(func=ignore)
 
-# List: `loris device list [-l] [-p] [-a] [-i] [-d]`
-list_subparser = device_subparsers.add_parser("list", help="List devices")
-list_subparser.add_argument("-l", "--long", help="Verbose output", action="store_true")
-list_subparser.add_argument(
-    "-p", "--pending", help="List pending devices", action="store_true"
-)
-list_subparser.add_argument(
-    "-a", "--active", help="List active devices", action="store_true"
-)
-list_subparser.add_argument(
-    "-i", "--ignored", help="List ignored devices", action="store_true"
-)
-list_subparser.add_argument(
-    "-d", "--disconnected", help="List disconnected devices", action="store_true"
-)
-list_subparser.set_defaults(func=list_devices)
 
-# Info: `loris device info [-l] [-d] <device>`
-info_device_subparser = device_subparsers.add_parser(
+# Get: `loris device get [-l] [-d] <device>`
+get_device_subparser = device_subparsers.add_parser(
     "info", help="Show information about the device"
 )
-info_device_subparser.add_argument(
+get_device_subparser.add_argument(
     "-l", "--long", help="Use a long listing format", action="store_true"
 )
-info_device_subparser.add_argument(
+get_device_subparser.add_argument(
     "-d", "--by-eui", action="store_true", help="Select the device by EUI"
 )
-info_device_subparser.add_argument(
+get_device_subparser.add_argument(
     "device", type=str, help="Friendly name (default) or EUI (-d) of the device"
 )
-info_device_subparser.set_defaults(func=device)
+get_device_subparser.set_defaults(func=device)
 
 # Rename: `loris device rename [-l] [-d] <device> <new_friendly_name>`
 rename_device_subparser = device_subparsers.add_parser(
@@ -856,6 +895,24 @@ replace_device_subparser.add_argument(
 )
 replace_device_subparser.set_defaults(func=replace_device)
 
+# Remove: `loris device remove [-f] [-d] [-l] <device>`
+remove_device_subparser = device_subparsers.add_parser(
+    "remove", help="Remove the device"
+)
+disconnect_subparser.add_argument(
+    "-f", "--force", help="Force remove", action="store_true"
+)
+remove_device_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
+)
+remove_device_subparser.add_argument(
+    "-d", "--by-eui", action="store_true", help="Select the device by EUI"
+)
+remove_device_subparser.add_argument(
+    "device", type=str, help="Friendly name (default) or EUI (-d) of the device"
+)
+remove_device_subparser.set_defaults(func=replace_device)
+
 # Invoke: `loris device invoke [-d] [-i] <device> <function> [-a arg]`
 invoke_device_subparser = device_subparsers.add_parser(
     "invoke", help="Invoke the device function"
@@ -878,10 +935,38 @@ invoke_device_subparser.add_argument(
     default=None,
     help="Pass the argument",
 )
-
 invoke_device_subparser.set_defaults(func=invoke_device)
 
-# Automations
+# =======
+#  Lists
+# =======
+
+# Devices: `loris devices [-l] [-p] [-a] [-i] [-d]`
+devices_subparser = subparsers.add_parser("devices", help="List devices")
+devices_subparser.add_argument(
+    "-l", "--long", help="Verbose output", action="store_true"
+)
+devices_subparser.add_argument(
+    "-p", "--pending", help="List pending devices", action="store_true"
+)
+devices_subparser.add_argument(
+    "-a", "--active", help="List active devices", action="store_true"
+)
+devices_subparser.add_argument(
+    "-i", "--ignored", help="List ignored devices", action="store_true"
+)
+devices_subparser.add_argument(
+    "-d", "--disconnected", help="List disconnected devices", action="store_true"
+)
+devices_subparser.set_defaults(func=list_devices)
+
+# Automations: `loris automations`
+automations_subparser = subparsers.add_parser("automations", help="List automations")
+devices_subparser.set_defaults(func=list_devices)
+
+# ====================
+#  Manage automations
+# ====================
 
 # Validate: `loris validate <filepath>
 validate_subparser = subparsers.add_parser(
@@ -896,6 +981,7 @@ validate_subparser.set_defaults(func=validate)
 apply_subparser = subparsers.add_parser("apply", help="Apply the automation file")
 apply_subparser.add_argument("filepath", type=str, help="Path to the automation file")
 apply_subparser.set_defaults(func=apply)
+
 
 # Users
 users_subparser = subparsers.add_parser(
