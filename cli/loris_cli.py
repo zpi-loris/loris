@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from datetime import datetime
+from pprint import pprint
 import socket
 from requests.adapters import HTTPAdapter
 from urllib3.connectionpool import HTTPConnectionPool
@@ -536,6 +537,10 @@ def remove_device(args):
         print(f"Request failed with exception: {e}", file=sys.stderr)
         sys.exit(1)
 
+    if not r.content.strip():
+        print(f"Device {args.device} removed.")
+        return
+
     try:
         payload = r.json()
     except ValueError as e:
@@ -770,6 +775,52 @@ def validate(args):
     print("Validation was successful!")
 
 
+def list_automations():
+    headers = {"Accept": "application/json"}
+
+    request_url = f"{base_url}/automations"
+
+    try:
+        r = session.get(request_url, headers=headers)
+        if not r.ok:
+            print(f"Request failed with status code {r.status_code}.", file=sys.stderr)
+            try:
+                details = r.json().get("detail")
+            except ValueError as e:
+                print(f"Failed to parse error as JSON: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            if details != None:
+                print(
+                    f"{details}",
+                    file=sys.stderr,
+                )
+            sys.exit(1)
+    except requests.RequestException as e:
+        print(f"Request failed with exception: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    print()
+    print(40 * "=")
+    print("Automations".rjust(23))
+    print(40 * "=", "\n")
+
+    try:
+        payload = r.json()
+    except ValueError as e:
+        print(f"Failed to parse response as JSON: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        yaml_string = yaml.safe_dump(payload)
+        yaml_dict = yaml.safe_load(yaml_string)
+    except yaml.YAMLError as e:
+        print(f"Failed to convert response JSON via YAML: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    pprint(yaml_dict)
+
+
 def users(args):
     pass
 
@@ -779,7 +830,7 @@ subparsers = parser.add_subparsers(help="Subcommand help")
 # =========
 #  Devices
 # =========
-device_subparser = subparsers.add_parser("device", help="Show and manage devices")
+device_subparser = subparsers.add_parser("device", help="Device submenu")
 device_subparser.set_defaults(func=lambda _args: device_subparser.print_help())
 
 device_subparsers = device_subparser.add_subparsers(help="Device actions")
@@ -984,9 +1035,7 @@ apply_subparser.set_defaults(func=apply)
 
 
 # Users
-users_subparser = subparsers.add_parser(
-    "users", help="Show information about the users"
-)
+users_subparser = subparsers.add_parser("users", help="Users submenu")
 
 
 def main():
