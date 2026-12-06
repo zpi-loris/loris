@@ -74,4 +74,9 @@ public interface IStateCache
     /// <returns>The sensor domain model instance</returns>
     /// <exception cref="KeyNotFoundException">If the devEUI and deviceSensorId mapping is not found in the cache</exception>
     public Models.Sensor this[(DevEui devEui, int deviceSensorId) sensorMapping] { get; set; }
+
+    /// <summary>
+    /// Removes all of the occurences of a device in the cache.<br/>
+    /// </summary>
+    public bool Remove(Guid deviceId);
 }

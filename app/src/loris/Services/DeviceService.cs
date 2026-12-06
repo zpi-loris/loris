@@ -1,7 +1,6 @@
 using System.Linq.Expressions;
 using System.Text.Json;
 using Loris.Automations;
-using Loris.Automations.Triggers;
 using Loris.Contracts.Device;
 using Loris.Data;
 using Loris.Logging;
@@ -658,6 +657,7 @@ public class DeviceService(
             }
         }
 
+        _stateCache.Remove(device.DeviceId);
         await ExecuteDeleteAsync(device);
         return Result.Success();
     }
@@ -674,14 +674,4 @@ public class DeviceService(
             .Automations.Where(a => a.Functions.Any(f => f.DeviceId == device.DeviceId))
             .Union(_ctx.Automations.Where(a => a.Sensors.Any(s => s.DeviceId == device.DeviceId)))
             .ToListAsync(ct);
-
-    private static TBlock RenameDeviceInBlock<TBlock>(TBlock block, string deviceFriendlyName)
-        where TBlock : IAutomationBlock
-    {
-        if (block is IDeviceBlock deviceBlock)
-        {
-            deviceBlock.DeviceFriendlyName = deviceFriendlyName;
-        }
-        return block;
-    }
 }
