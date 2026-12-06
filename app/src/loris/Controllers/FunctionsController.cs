@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Loris.Auth;
 using Loris.Contracts.Function;
 using Loris.Controllers.Extensions;
@@ -40,7 +41,8 @@ public class FunctionsController(IFunctionService functionService) : ControllerB
     public async Task<IActionResult> CallFunction(
         Guid id,
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CallFunctionRequest? request,
-        [FromQuery] int? wakeAfter,
+        [FromQuery, Range(1, int.MaxValue, ErrorMessage = "wakeAfter must be a positive integer.")]
+            int? wakeAfter,
         CancellationToken ct
     ) => this.ToActionResult(await _functionService.CallFunction(id, request, wakeAfter, ct));
 }
