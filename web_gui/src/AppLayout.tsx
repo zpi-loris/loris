@@ -20,6 +20,7 @@ export function AppLayout() {
         { to: '/dashboard', label: 'Dashboard', match: ['/dashboard'] },
         { to: '/devices/active', label: 'Active Devices', match: ['/devices/active'] },
         { to: '/devices/pending', label: 'Pending Devices', match: ['/devices/pending', '/devices/ignored'] },
+        { to: '/automations', label: 'Automations', match: ['/automations'] },
     ];
 
     const isActive = (item: NavItem) =>
