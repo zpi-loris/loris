@@ -6,6 +6,7 @@
 #include "loris/models/sensor.h"
 #include "loris/pm.h"
 #include "loris/result.h"
+#include "loris/utils.h"
 
 #include <zephyr/device.h>
 #include <zephyr/drivers/adc.h>
@@ -20,11 +21,11 @@
 #include <zephyr/sleep.h>
 #include <zephyr/sys/printk.h>
 
-#define LORAWAN_DEV_EUI { 0x47, 0x48, 0x69, 0x38, 0x0B, 0xF8, 0x0A, 0xF2 }
-#define LORAWAN_JOIN_EUI { 0x19, 0x7C, 0x3F, 0x62, 0xF0, 0x7F, 0x4B, 0x74 }
+#define LORAWAN_DEV_EUI { 0xC1, 0x01, 0x9A, 0xE8, 0x69, 0x8E, 0xCE, 0xEB }
+#define LORAWAN_JOIN_EUI { 0x50, 0x60, 0xAC, 0x5B, 0xD9, 0xB5, 0x0B, 0xB1 }
 #define LORAWAN_APP_KEY                                                        \
-  { 0x76, 0x74, 0x72, 0x0A, 0x96, 0x1E, 0xBB, 0xC0,                            \
-    0x03, 0x83, 0xDD, 0x40, 0xD0, 0xA4, 0x35, 0x26 }
+  { 0xB9, 0x2B, 0x9B, 0x41, 0x34, 0xC1, 0xD2, 0x0E,                            \
+    0xC4, 0x34, 0x73, 0x46, 0x20, 0x92, 0x89, 0xB2 }
 
 LOG_MODULE_REGISTER(lorawan_main_test, LOG_LEVEL_INF);
 
@@ -34,8 +35,11 @@ static const struct pwm_dt_spec servo = PWM_DT_SPEC_GET(DT_NODELABEL(servo));
 static const uint32_t max_pulse = DT_PROP(DT_NODELABEL(servo), max_pulse);
 const struct device* hx = DEVICE_DT_GET(DT_NODELABEL(hx711));
 
+bool servo_running = false;
 bool is_calibrating = false;
+
 float tare = 0;
+capabilities_t capabilities;
 
 /* ===== Sensors ===== */
 bool get_weight(struct sensor_value* val) {
@@ -65,7 +69,11 @@ result_t report_weight(report_t* out, sensor_t* sensor) {
     return ERROR;
   };
 
-  float measure = (sensor_value_to_float(&val) * 100000) - tare;
+  float measure = (sensor_value_to_float(&val) - tare) * 200000000;
+
+  if (measure < 0) {
+    measure *= -1;
+  }
 
   *out = (report_t){ .sensor_id = sensor->id,
                      .which_value = REPORT_VALUE_FLOAT,
@@ -86,53 +94,80 @@ bool turn_on_servo() {
     LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
     return false;
   }
-  lr_pm_lock_get();
+  if (servo_running == false) {
+    lr_pm_lock_get();
+    servo_running = true;
+  }
   return true;
 }
 
 bool turn_off_servo() {
-  lr_pm_lock_put();
   if (!pwm_is_ready_dt(&servo)) {
     LOG_ERR("PWM servo device not ready");
     return false;
   }
 
-  int ret = pwm_set_pulse_dt(&servo, max_pulse);
+  int ret = pwm_set_pulse_dt(&servo, 0);
   if (ret < 0) {
     LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
     return false;
+  }
+  if (servo_running == true) {
+    lr_pm_lock_put();
+    servo_running = false;
   }
   return true;
 }
 
 result_t tare_weight(void* unused) {
+  is_calibrating = true;
   struct sensor_value val;
   tare = 0;
 
   for (int i = 0; i < 5; i++) {
     if (!get_weight(&val)) {
+      is_calibrating = false;
       return ERROR;
     }
     k_sleep(K_SECONDS(3));
     tare += sensor_value_to_float(&val);
   }
   tare /= 5;
-  tare *= 100000;
 
   LOG_INF("Calibrated weight, new tare is %f", (double)tare);
+  is_calibrating = false;
   return OK;
 }
 
-result_t turn_on(void* unused) {
+result_t turn_on(void* wake_timeout) {
   if (!turn_on_servo()) {
+    turn_off_servo();
     return ERROR;
   }
+  int int_wake = *(int*)wake_timeout;
+  if (int_wake > 0) {
+    function_t* callback;
+    if (get_function(&callback, &capabilities, 0) == ERROR) {
+      turn_off_servo();
+      return ERROR;
+    }
+    callback->wake_interval_sec = int_wake;
+  }
+
   return OK;
 };
 
-result_t turn_off(void* unused) {
+result_t turn_off(void* wake_timeout) {
   if (!turn_off_servo()) {
     return ERROR;
+  }
+  int int_wake = *(int*)wake_timeout;
+  if (int_wake > 0) {
+    function_t* callback;
+    if (get_function(&callback, &capabilities, 1) == ERROR) {
+      return ERROR;
+    }
+    callback->wake_interval_sec = int_wake;
   }
   return OK;
 };
@@ -196,8 +231,6 @@ int main() {
   }
   lr_lw_set_adr_mode(true);
 
-  capabilities_t capabilities;
-
   capabilities_init(&capabilities, "food_dispenser", DEVICE_CLASS_A);
   capabilities_add_sensor(
       &capabilities,
@@ -214,16 +247,7 @@ int main() {
       &capabilities,
       "turn_on",
       "Turn on dispenser",
-      FUNC_ARG_TYPE_VOID,
-      &turn_on,
-      5
-  );
-
-  capabilities_add_function(
-      &capabilities,
-      "tare",
-      "Tare weight sensor",
-      FUNC_ARG_TYPE_VOID,
+      FUNC_ARG_TYPE_INT,
       &turn_on,
       0
   );
@@ -232,9 +256,9 @@ int main() {
       &capabilities,
       "turn_off",
       "Turn off dispenser",
-      FUNC_ARG_TYPE_VOID,
+      FUNC_ARG_TYPE_INT,
       &turn_off,
-      5
+      0
   );
 
   capabilities_add_function(
@@ -243,7 +267,16 @@ int main() {
       "Turn on dispenser for <arg> seconds",
       FUNC_ARG_TYPE_INT,
       &turn_on_n_seconds,
-      30
+      0
+  );
+
+  capabilities_add_function(
+      &capabilities,
+      "tare",
+      "Tare weight sensor",
+      FUNC_ARG_TYPE_VOID,
+      &tare_weight,
+      0
   );
 
   if (!setup_devices()) {
