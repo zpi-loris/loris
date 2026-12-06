@@ -9,6 +9,7 @@ import { FunctionInvoker } from './FunctionInvoker.tsx';
 import { SensorPanel } from '../sensors/SensorPanel.tsx';
 import { IconPin } from '@tabler/icons-react';
 import type { TimeRangeKey } from '../sensors/timeRange.ts';
+import { AdminOnly } from '../../auth/guards.tsx';
 
 export function ActiveDeviceCard({ device, range, defaultExpanded = false }: {
     device: DeviceDetailsResponse;
@@ -58,9 +59,11 @@ export function ActiveDeviceCard({ device, range, defaultExpanded = false }: {
                         <LastSeenBadge lastSeen={device.lastSeen} />
                     </div>
                 </Stack>
-                <Button variant="default" c="red" onClick={confirmDisconnect} loading={disconnect.isPending}>
-                    Disconnect
-                </Button>
+                <AdminOnly>
+                    <Button variant="default" c="red" onClick={confirmDisconnect} loading={disconnect.isPending}>
+                        Disconnect
+                    </Button>
+                </AdminOnly>
             </Group>
 
             <Divider my="md" />

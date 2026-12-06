@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { Alert, Button, Center, Loader, Stack } from '@mantine/core';
 import { getErrorMessage } from '../utils/errors.ts';
 import { useAuth } from './useAuth.ts';
+import type { ReactNode } from 'react';
 
 export function RequireAuth() {
     const { token, user, userError, logout } = useAuth();
@@ -38,5 +39,10 @@ export function RequireAuth() {
 export function RequireAdmin() {
     const { isAdmin } = useAuth();
     return isAdmin ? <Outlet /> : <Navigate to="/dashboard" replace />;
+}
+
+export function AdminOnly({ children }: { children: ReactNode }) {
+    const { isAdmin } = useAuth();
+    return isAdmin ? <>{children}</> : null;
 }
 

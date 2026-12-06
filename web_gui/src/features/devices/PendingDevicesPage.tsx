@@ -10,6 +10,7 @@ import { AcceptDeviceModal } from './AcceptDeviceModal';
 import { DeviceSummaryCard } from './DeviceSummaryCard';
 import { useDevices, useIgnoreDevice } from './hooks';
 import { DeviceListTabs } from "./DeviceListTabs.tsx";
+import { AdminOnly } from '../../auth/guards.tsx';
 
 export function PendingDevicesPage() {
     const query = useDevices(['pending']);
@@ -61,7 +62,7 @@ export function PendingDevicesPage() {
                                 key={device.deviceId}
                                 device={device}
                                 actions={
-                                    <>
+                                    <AdminOnly>
                                         <Button
                                             variant="default"
                                             c="red"
@@ -71,7 +72,7 @@ export function PendingDevicesPage() {
                                             Ignore
                                         </Button>
                                         <Button onClick={() => setAccepting(device)}>Accept…</Button>
-                                    </>
+                                    </AdminOnly>
                                 }
                             />
                         ))}
