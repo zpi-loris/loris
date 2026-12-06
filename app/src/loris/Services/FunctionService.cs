@@ -22,6 +22,7 @@ public class FunctionService(
     public async Task<Result> CallFunction(
         Guid id,
         CallFunctionRequest? request,
+        int? wakeAfter,
         CancellationToken ct = default
     )
     {
@@ -35,6 +36,11 @@ public class FunctionService(
         }
 
         var call = new Call { FunctionId = function.DeviceFunctionId };
+
+        if (wakeAfter.HasValue)
+        {
+            call.WakeAfterSecs = wakeAfter.Value;
+        }
 
         switch ((function.ArgType, request?.Arg))
         {
@@ -71,6 +77,7 @@ public class FunctionService(
         DevEui devEui,
         int functionId,
         CallFunctionRequest? arg,
+        int? wakeAfter,
         CancellationToken ct = default
     ) => throw new NotImplementedException();
 }
