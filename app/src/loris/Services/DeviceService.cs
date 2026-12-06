@@ -1,14 +1,13 @@
 using System.Linq.Expressions;
 using System.Text.Json;
 using Loris.Automations;
-using Loris.Automations.Triggers;
 using Loris.Contracts.Device;
 using Loris.Data;
+using Loris.Downlinks;
 using Loris.Logging;
 using Loris.Models;
 using Loris.Results;
 using Loris.Results.Errors;
-using loris.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;

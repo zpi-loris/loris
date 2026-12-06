@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
-namespace loris.IntegrationTests.Extensions;
+namespace Loris.IntegrationTests.Extensions;
 
 public static class HttpClientExtensions
 {

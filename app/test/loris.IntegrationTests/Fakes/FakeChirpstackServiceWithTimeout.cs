@@ -1,10 +1,10 @@
+using Loris.Downlinks;
 using Loris.Models;
 using Loris.Protocol;
 using Loris.Results;
 using Loris.Results.Errors;
-using loris.Services;
 
-namespace loris.IntegrationTests.Fakes;
+namespace Loris.IntegrationTests.Fakes;
 
 public class FakeChirpstackServiceWithTimeout : IChirpstackService
 {

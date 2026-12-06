@@ -1,6 +1,6 @@
 using Loris.Models;
 
-namespace loris.IntegrationTests.Fakes;
+namespace Loris.IntegrationTests.Fakes;
 
 public record FakeUser(string Username, string Password, Role ApplicationRole)
 {

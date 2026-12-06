@@ -1,7 +1,7 @@
 using Loris.Data;
+using Loris.Downlinks;
 using Loris.Protocol;
 using Loris.Results;
-using loris.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Loris.Automations.Actions.DeviceCall;

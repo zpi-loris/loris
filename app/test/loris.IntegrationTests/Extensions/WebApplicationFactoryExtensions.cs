@@ -1,10 +1,10 @@
 using System.Text.Json;
-using loris.Services;
+using Loris.Downlinks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Options;
 
-namespace loris.IntegrationTests.Extensions;
+namespace Loris.IntegrationTests.Extensions;
 
 public static class WebApplicationFactoryExtensions
 {

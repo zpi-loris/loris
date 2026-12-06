@@ -1,4 +1,4 @@
-namespace loris.IntegrationTests.Controllers;
+namespace Loris.IntegrationTests.Controllers;
 
 [Collection(LorisApplicationFactory.CollectionKey)]
 public class AutomationsControllerTests(LorisApplicationFactory timescaleDbApplicationFactory)

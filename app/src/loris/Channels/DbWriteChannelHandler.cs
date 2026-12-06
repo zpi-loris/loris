@@ -1,8 +1,6 @@
 using System.Text.Json;
-using Loris.Automations;
-using Loris.Automations.Triggers;
 using Loris.Data;
-using Loris.Extensions;
+using Loris.Data.Extensions;
 using Loris.Logging;
 using Loris.Messages.Database;
 using Loris.Models;

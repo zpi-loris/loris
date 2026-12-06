@@ -3,7 +3,7 @@ using Loris.Models;
 using Loris.Protocol;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace loris.IntegrationTests.Helpers;
+namespace Loris.IntegrationTests.Helpers;
 
 public static class SeedingHelpers
 {
