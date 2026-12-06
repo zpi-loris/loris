@@ -6,6 +6,7 @@ import { IgnoredDevicesPage } from "./features/devices/IgnoredDevicesPage.tsx";
 import { ActiveDevicesPage } from "./features/devices/ActiveDevicesPage.tsx";
 import { RequireAuth } from "./auth/guards.tsx";
 import { LoginPage } from "./auth/LoginPage.tsx";
+import { SettingsPage } from "./features/settings/SettingsPage.tsx";
 
 export const router = createBrowserRouter([
     { path: '/login', element: <LoginPage /> },
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
                     { path: 'devices/active', element: <ActiveDevicesPage /> },
                     { path: 'devices/pending', element: <PendingDevicesPage /> },
                     { path: 'devices/ignored', element: <IgnoredDevicesPage /> },
+                    { path: 'settings', element: <SettingsPage tab="account" /> },
                 ]
             }
         ]
