@@ -15,7 +15,7 @@ npm install
 
 2. Optionally set environment variables
 
-`API_BASE_URL` - base URL of the backend API (defaults to `http://localhost:5158`)
+`VITE_API_BASE_URL` - base URL of the backend API (defaults to `http://localhost:5158`)
 
 3. Start the development server
 

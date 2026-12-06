@@ -1,12 +1,11 @@
----
-- id: 42e40ec4-71d9-416c-9fe5-f6eda4f52928
-  name: Food disepnesr
+- id: 42e40ec4-71d2-426c-9fe5-f6eda4f52928
+  name: FoodDispenser
   triggers:
     - time:
-        time: "14:28"
+        time: "18:12"
   conditions: []
   actions:
     - device-call:
-        deviceName: kind-dingo140548
-        functionName: Food dispenser
-        value: "1"
+        deviceName: killjoy-panther162815
+        functionName: turn_on_for_seconds
+        value: "10"

@@ -8,17 +8,33 @@ import {
     renameDevice,
 } from '../../api/endpoints';
 import { queryKeys } from '../../api/queryKeys';
-import type { DeviceResponse, DeviceStatus, FunctionResponse } from '../../api/types';
+import type { DeviceDetailsResponse, DeviceResponse, DeviceStatus, FunctionResponse } from '../../api/types';
 import { REFETCH_INTERVAL_MS } from '../../config';
 import { NameConflictError } from "../../utils/errors.ts";
 import { ApiError } from "../../api/client.ts";
 import { notifyError, notifySuccess } from "../../utils/notifications.ts";
 
+function sortDevice(device: DeviceDetailsResponse): DeviceDetailsResponse {
+    return {
+        ...device,
+        sensors: [...(device.sensors ?? [])].sort(
+            (a, b) => a.name.localeCompare(b.name),
+        ),
+        functions: [...(device.functions ?? [])].sort(
+            (a, b) => a.name.localeCompare(b.name),
+        ),
+    };
+}
 
 export function useDevices(status: DeviceStatus[]) {
     return useQuery({
         queryKey: queryKeys.devices(status),
-        queryFn: ({ signal }) => getDevices(status, signal),
+        queryFn: async ({ signal }) => {
+            const devices = await getDevices(status, signal);
+            return devices
+                .map(sortDevice)
+                .sort((a, b) => a.friendlyName.localeCompare(b.friendlyName));
+        },
         refetchInterval: REFETCH_INTERVAL_MS,
     });
 }
@@ -79,12 +95,12 @@ export function useDisconnectDevice() {
 
 export function useInvokeFunction() {
     return useMutation({
-        mutationFn: ({ fn, arg }: { fn: FunctionResponse; arg?: boolean | number | string }) =>
-            invokeFunction(fn.functionId, arg),
-        onSuccess: (_, { fn, arg }) =>
+        mutationFn: ({ fn, arg, wakeAfter }: { fn: FunctionResponse; arg?: boolean | number | string; wakeAfter?: number }) =>
+            invokeFunction(fn.functionId, arg, wakeAfter),
+        onSuccess: (_, { fn, arg, wakeAfter }) =>
             notifySuccess(
                 'Call scheduled',
-                `${fn.name}(${arg === undefined ? '' : String(arg)}) was scheduled on the device.`,
+                `${fn.name}(${arg === undefined ? '' : String(arg)}) was scheduled on the device.` + (wakeAfter ? ` The device will wake after ${wakeAfter} s.` : ''),
             ),
         onError: (error, { fn }) => notifyError(`Could not invoke ${fn.name}`, error),
     });
