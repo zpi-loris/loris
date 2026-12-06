@@ -4,7 +4,6 @@
 #include "loris/models/function.h"
 #include "loris/models/report.h"
 #include "loris/models/sensor.h"
-#include "loris/pm.h"
 #include "loris/result.h"
 #include "loris/utils.h"
 
@@ -35,8 +34,9 @@ static const struct pwm_dt_spec servo = PWM_DT_SPEC_GET(DT_NODELABEL(servo));
 static const uint32_t max_pulse = DT_PROP(DT_NODELABEL(servo), max_pulse);
 const struct device* hx = DEVICE_DT_GET(DT_NODELABEL(hx711));
 
-bool servo_running = false;
 bool is_calibrating = false;
+// Have to calibrate atleast once before reporting to omit noise from graph
+bool calibrated = false;
 
 float tare = 0;
 capabilities_t capabilities;
@@ -59,6 +59,11 @@ bool get_weight(struct sensor_value* val) {
 result_t report_weight(report_t* out, sensor_t* sensor) {
   LOG_INF("Reporting weight");
 
+  if (!calibrated) {
+    LOG_WRN("Not reporting as the weight was never calibrated");
+    return ERROR;
+  }
+
   if (is_calibrating) {
     LOG_WRN("Not reporting as the weight is being calibrated");
     return ERROR;
@@ -69,7 +74,7 @@ result_t report_weight(report_t* out, sensor_t* sensor) {
     return ERROR;
   };
 
-  float measure = (sensor_value_to_float(&val) - tare) * 200000000;
+  float measure = (sensor_value_to_float(&val) - tare) * 160000000;
 
   if (measure < 0) {
     measure *= -1;
@@ -94,10 +99,6 @@ bool turn_on_servo() {
     LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
     return false;
   }
-  if (servo_running == false) {
-    lr_pm_lock_get();
-    servo_running = true;
-  }
   return true;
 }
 
@@ -111,10 +112,6 @@ bool turn_off_servo() {
   if (ret < 0) {
     LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
     return false;
-  }
-  if (servo_running == true) {
-    lr_pm_lock_put();
-    servo_running = false;
   }
   return true;
 }
@@ -136,38 +133,21 @@ result_t tare_weight(void* unused) {
 
   LOG_INF("Calibrated weight, new tare is %f", (double)tare);
   is_calibrating = false;
+  calibrated = true;
   return OK;
 }
 
-result_t turn_on(void* wake_timeout) {
+result_t turn_on(void* unused) {
   if (!turn_on_servo()) {
     turn_off_servo();
     return ERROR;
   }
-  int int_wake = *(int*)wake_timeout;
-  if (int_wake > 0) {
-    function_t* callback;
-    if (get_function(&callback, &capabilities, 0) == ERROR) {
-      turn_off_servo();
-      return ERROR;
-    }
-    callback->wake_interval_sec = int_wake;
-  }
-
   return OK;
 };
 
-result_t turn_off(void* wake_timeout) {
+result_t turn_off(void* unused) {
   if (!turn_off_servo()) {
     return ERROR;
-  }
-  int int_wake = *(int*)wake_timeout;
-  if (int_wake > 0) {
-    function_t* callback;
-    if (get_function(&callback, &capabilities, 1) == ERROR) {
-      return ERROR;
-    }
-    callback->wake_interval_sec = int_wake;
   }
   return OK;
 };
@@ -247,18 +227,16 @@ int main() {
       &capabilities,
       "turn_on",
       "Turn on dispenser",
-      FUNC_ARG_TYPE_INT,
-      &turn_on,
-      0
+      FUNC_ARG_TYPE_VOID,
+      &turn_on
   );
 
   capabilities_add_function(
       &capabilities,
       "turn_off",
       "Turn off dispenser",
-      FUNC_ARG_TYPE_INT,
-      &turn_off,
-      0
+      FUNC_ARG_TYPE_VOID,
+      &turn_off
   );
 
   capabilities_add_function(
@@ -266,8 +244,7 @@ int main() {
       "turn_on_n_seconds",
       "Turn on dispenser for <arg> seconds",
       FUNC_ARG_TYPE_INT,
-      &turn_on_n_seconds,
-      0
+      &turn_on_n_seconds
   );
 
   capabilities_add_function(
@@ -275,8 +252,7 @@ int main() {
       "tare",
       "Tare weight sensor",
       FUNC_ARG_TYPE_VOID,
-      &tare_weight,
-      0
+      &tare_weight
   );
 
   if (!setup_devices()) {
