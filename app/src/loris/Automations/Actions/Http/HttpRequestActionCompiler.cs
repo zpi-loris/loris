@@ -46,13 +46,13 @@ public class HttpRequestActionCompiler(IHttpClientFactory clientFactory)
             );
         }
 
-        if (!(dto.Json is not null ^ dto.Text is not null))
+        if (dto.Json is not null && dto.Text is not null)
         {
             errors.Add(
                 new BlockError(
                     "",
                     "",
-                    $"You need to choose one of the body types {nameof(dto.Json)} or {nameof(dto.Text)} for a request action."
+                    $"You can use only one of the body types {nameof(dto.Json)} or {nameof(dto.Text)} for a request action."
                 )
             );
         }
@@ -142,6 +142,17 @@ public class HttpRequestActionCompiler(IHttpClientFactory clientFactory)
                         nameof(dto.Headers),
                         header.ToString(),
                         "The header name cannot be empty"
+                    )
+                );
+                continue;
+            }
+            if (header.Value.Any(@char => !char.IsAscii(@char)))
+            {
+                errors.Add(
+                    new BlockError(
+                        nameof(dto.Headers),
+                        header.ToString(),
+                        "The header value can contain only ASCII characters unfortunately (Polish discrimination bro)"
                     )
                 );
                 continue;
