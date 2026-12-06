@@ -54,6 +54,22 @@ export interface ValidationProblemDetails extends ProblemDetails {
     errors?: Record<string, string[]>;
 }
 
+export interface AutomationFieldError {
+    pointer: string;
+    value: unknown;
+    details: string;
+}
+
+export interface InvalidRule {
+    id: Uuid;
+    name: string;
+    errors?: AutomationFieldError[] | null;
+}
+
+export interface AutomationProblemDetails extends ProblemDetails {
+    invalidRules?: InvalidRule[];
+}
+
 export interface SensorResponse {
     sensorId: Uuid;
     deviceSensorId: NumberLike;

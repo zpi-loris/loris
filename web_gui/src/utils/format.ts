@@ -40,3 +40,9 @@ export function toNumber(value: unknown): number | null {
 export function formatNumber(n: number, maximumFractionDigits = 5): string {
     return n.toLocaleString(undefined, { maximumFractionDigits });
 }
+
+export function stringifyValue(value: unknown): string {
+    if (value === null || value === undefined) return '—';
+    if (typeof value === 'string') return value;
+    return JSON.stringify(value);
+}

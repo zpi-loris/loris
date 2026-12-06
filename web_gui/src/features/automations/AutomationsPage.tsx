@@ -1,10 +1,12 @@
-import { Stack, Tabs } from '@mantine/core';
-import { useNavigate } from 'react-router';
+import { Button, Stack, Tabs } from '@mantine/core';
+import { Link, useNavigate } from 'react-router';
 import { PageHeader } from '../../components/PageHeader.tsx';
 import { HistoryLogTab } from './HistoryLogTab.tsx';
 import { EmptyState, QueryContent } from '../../components/QueryState.tsx';
 import { useAutomations } from './hooks.ts';
 import { AutomationCard } from './AutomationCard.tsx';
+import { IconEdit } from '@tabler/icons-react';
+import { AdminOnly } from '../../auth/guards.tsx';
 
 type Tab = 'active' | 'history';
 const TAB_PATHS: Record<Tab, string> = { active: '/automations', history: '/automations/logs' };
@@ -18,6 +20,13 @@ export function AutomationsPage({ tab }: { tab: Tab }) {
             <PageHeader
                 title="Automations & Action History"
                 description="View active automation rules and action history logs."
+                actions={
+                    <AdminOnly>
+                        <Button variant="default" leftSection={<IconEdit size={18} />} component={Link} to="/automations/edit">
+                            Edit Automations
+                        </Button>
+                    </AdminOnly>
+                }
             />
 
             <Tabs value={tab} onChange={(value) => value && navigate(TAB_PATHS[value as Tab])}>

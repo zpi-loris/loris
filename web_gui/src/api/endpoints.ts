@@ -84,3 +84,9 @@ export const getAutomationLogs = (from: Date, to: Date, signal?: AbortSignal) =>
 
 export const getAutomations = (signal?: AbortSignal) =>
     apiFetch<AutomationDto[]>('/api/automations', { signal });
+
+export const validateAutomations = (rules: AutomationDto[]) =>
+    apiFetch<void>('/api/automations/validate', { method: 'POST', body: rules });
+
+export const applyAutomations = (rules: AutomationDto[]) =>
+    apiFetch<void>('/api/automations/apply', { method: 'POST', body: rules });
