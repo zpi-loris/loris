@@ -32,15 +32,16 @@
 
 &spi2 {
   status = "okay";
-  cs-gpios = <&gpio0 15 GPIO_ACTIVE_LOW>;
+
+  cs-gpios = <&gpio0 4 GPIO_ACTIVE_LOW>;
   pinctrl-0 = <&spi2_hx711>;
 
   hx711: hx711@0 {
     compatible = "avia,hx711-spi";
     reg = <0>;
     spi-max-frequency = <1000000>; /* max 2.5 MHz, min 10 kHz */
-    gain = <64>;
-    avdd = <5000>; /* mV */
+    gain = <128>;
+    avdd = <3300>; /* mV */
     pinctrl-0 = <&spi2_hx711>;
     pinctrl-names = "default";
   };
@@ -48,13 +49,12 @@
 
 &pinctrl {
   spi2_hx711: spi2_hx711 {
-    /* GPIO26 (MISO) connects to DOUT, GPIO25 (MOSI) connects to SCK */
-    /* GPIO15 (CS) and GPIO14 (SCK) are not used */
 		group1 {
 			pinmux = <SPIM2_MISO_GPIO26>,
 				 <SPIM2_SCLK_GPIO14>,
 				 <SPIM2_CSEL_GPIO15>;
 		};
+
 		group2 {
 			pinmux = <SPIM2_MOSI_GPIO25>;
 			output-low;

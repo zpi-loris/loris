@@ -14,14 +14,16 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/lorawan/lorawan.h>
+#include <zephyr/pm/policy.h>
+#include <zephyr/pm/state.h>
 #include <zephyr/sleep.h>
 #include <zephyr/sys/printk.h>
 
-#define LORAWAN_DEV_EUI { 0x8E, 0x09, 0x80, 0xDE, 0x5B, 0xE1, 0x2A, 0xCB }
-#define LORAWAN_JOIN_EUI { 0x9E, 0x18, 0x4E, 0x5B, 0x77, 0x55, 0x05, 0xC5 }
+#define LORAWAN_DEV_EUI { 0x47, 0x48, 0x69, 0x38, 0x0B, 0xF8, 0x0A, 0xF2 }
+#define LORAWAN_JOIN_EUI { 0x19, 0x7C, 0x3F, 0x62, 0xF0, 0x7F, 0x4B, 0x74 }
 #define LORAWAN_APP_KEY                                                        \
-  { 0x28, 0x7A, 0x02, 0x6D, 0x96, 0xD5, 0x9D, 0x7D,                            \
-    0xE5, 0xBE, 0xF9, 0x2D, 0x82, 0xEF, 0x37, 0x4B }
+  { 0x76, 0x74, 0x72, 0x0A, 0x96, 0x1E, 0xBB, 0xC0,                            \
+    0x03, 0x83, 0xDD, 0x40, 0xD0, 0xA4, 0x35, 0x26 }
 
 LOG_MODULE_REGISTER(lorawan_main_test, LOG_LEVEL_INF);
 
@@ -31,85 +33,124 @@ static const struct pwm_dt_spec servo = PWM_DT_SPEC_GET(DT_NODELABEL(servo));
 static const uint32_t max_pulse = DT_PROP(DT_NODELABEL(servo), max_pulse);
 const struct device* hx = DEVICE_DT_GET(DT_NODELABEL(hx711));
 
-/* ===== Sensors ===== */
-result_t report_weight(report_t* out, sensor_t* sensor) {
-  LOG_INF("Reporting weight");
+bool is_calibrating = false;
+float tare = 0;
 
+/* ===== Sensors ===== */
+bool get_weight(struct sensor_value* val) {
   int ret = sensor_sample_fetch(hx);
   if (ret != 0) {
     LOG_ERR("Fetching from sensor failed: %d", ret);
-    return ERROR;
+    return false;
   }
-  struct sensor_value val;
-  ret = sensor_channel_get(hx, SENSOR_CHAN_VOLTAGE, &val);
+  ret = sensor_channel_get(hx, SENSOR_CHAN_VOLTAGE, val);
   if (ret != 0) {
     LOG_ERR("Reading from sensor failed: %d", ret);
+    return false;
+  }
+  return true;
+}
+
+result_t report_weight(report_t* out, sensor_t* sensor) {
+  LOG_INF("Reporting weight");
+
+  if (is_calibrating) {
+    LOG_WRN("Not reporting as the weight is being calibrated");
     return ERROR;
   }
-  printk("val=%d.%06d \n", val.val1, val.val2);
 
-  *out = (report_t){
-    .sensor_id = sensor->id,
-    .which_value = REPORT_VALUE_FLOAT,
-    .value.float_val = 502,
+  struct sensor_value val;
+  if (!get_weight(&val)) {
+    return ERROR;
   };
+
+  float measure = (sensor_value_to_float(&val) - tare) * 100000;
+
+  *out = (report_t){ .sensor_id = sensor->id,
+                     .which_value = REPORT_VALUE_FLOAT,
+                     .value.float_val = measure };
 
   return OK;
 }
 
 /* ===== Functions ===== */
-result_t turn_on(void* unused) {
+bool turn_on_servo() {
   if (!pwm_is_ready_dt(&servo)) {
     LOG_ERR("PWM servo device not ready");
-    return ERROR;
+    return false;
   }
 
   int ret = pwm_set_pulse_dt(&servo, max_pulse);
   if (ret < 0) {
     LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
-    return ERROR;
+    return false;
+  }
+#ifdef CONFIG_PM
+  pm_lock_get();
+#endif
+  return true;
+}
+
+bool turn_off_servo() {
+  if (!pwm_is_ready_dt(&servo)) {
+    LOG_ERR("PWM servo device not ready");
+    return false;
   }
 
+  int ret = pwm_set_pulse_dt(&servo, max_pulse);
+  if (ret < 0) {
+    LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
+    return false;
+  }
+#ifdef CONFIG_PM
+  pm_lock_put();
+#endif
+  return true;
+}
+
+result_t tare_weight(void* unused) {
+  struct sensor_value val;
+  tare = 0;
+
+  for (int i = 0; i < 5; i++) {
+    if (!get_weight(&val)) {
+      return ERROR;
+    }
+    k_sleep(K_SECONDS(3));
+    tare += sensor_value_to_float(&val);
+  }
+
+  tare /= 5;
+  return OK;
+}
+
+result_t turn_on(void* unused) {
+  if (!turn_on_servo()) {
+    return ERROR;
+  }
   return OK;
 };
 
 result_t turn_off(void* unused) {
-  if (!pwm_is_ready_dt(&servo)) {
-    LOG_ERR("PWM servo device not ready");
+  if (!turn_off_servo()) {
     return ERROR;
   }
-
-  int ret = pwm_set_pulse_dt(&servo, 0);
-  if (ret < 0) {
-    LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
-    return ERROR;
-  }
-
   return OK;
 };
 
-result_t turn_on_seconds(void* duration) {
+result_t turn_on_n_seconds(void* duration) {
   int seconds = *(int*)duration;
 
-  if (!pwm_is_ready_dt(&servo)) {
-    LOG_ERR("PWM servo device not ready");
+  if (!turn_on_servo()) {
     return ERROR;
   }
 
-  int ret = pwm_set_pulse_dt(&servo, max_pulse);
-  if (ret < 0) {
-    LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
-    return ERROR;
-  }
-
+  LOG_DBG("Going to sleep for %d seconds", seconds);
   k_sleep(K_SECONDS(seconds));
 
-  ret = pwm_set_pulse_dt(&servo, 0);
-  if (ret < 0) {
-    LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
+  if (!turn_off_servo()) {
     return ERROR;
   }
-
   return OK;
 };
 
@@ -151,7 +192,7 @@ int main() {
   }
 
   lr_lw_set_adr_mode(false);
-  if (lr_lw_set_datarate(LORAWAN_DR_3) != LR_LW_OK) {
+  if (lr_lw_set_datarate(LORAWAN_DR_5) != LR_LW_OK) {
     LOG_ERR("Failed to set datarate!");
   }
   lr_lw_set_adr_mode(true);
@@ -162,7 +203,7 @@ int main() {
   capabilities_add_sensor(
       &capabilities,
       "weight_measure",
-      "Weight of the item placed on the feeder",
+      "Measure feeder item weight",
       SENSOR_VALUE_TYPE_FLOAT,
       SENSOR_SEMANTICS_WEIGHT,
       "g",
@@ -173,26 +214,36 @@ int main() {
   capabilities_add_function(
       &capabilities,
       "turn_on",
-      "Turns on the the dispenser until stopped",
+      "Turn on dispenser",
       FUNC_ARG_TYPE_VOID,
       &turn_on,
-      10
-  );
-  capabilities_add_function(
-      &capabilities,
-      "turn_off",
-      "Turns off the dispenser",
-      FUNC_ARG_TYPE_VOID,
-      &turn_off,
-      10
+      5
   );
 
   capabilities_add_function(
       &capabilities,
-      "turn_on_seconds",
-      "Turn on the dispenser for <arg> seconds",
+      "tare",
+      "Tare weight sensor",
+      FUNC_ARG_TYPE_VOID,
+      &turn_on,
+      0
+  );
+
+  capabilities_add_function(
+      &capabilities,
+      "turn_off",
+      "Turn off dispenser",
+      FUNC_ARG_TYPE_VOID,
+      &turn_off,
+      5
+  );
+
+  capabilities_add_function(
+      &capabilities,
+      "turn_on_n_seconds",
+      "Turn on dispenser for <arg> seconds",
       FUNC_ARG_TYPE_INT,
-      &turn_on_seconds,
+      &turn_on_n_seconds,
       30
   );
 
