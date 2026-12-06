@@ -17,3 +17,9 @@ export function useAuth(): AuthContextValue {
     if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
     return ctx;
 }
+
+export function useCurrentUser(): UserResponse {
+    const { user } = useAuth();
+    if (!user) throw new Error('useCurrentUser used outside an authenticated route');
+    return user;
+}
