@@ -1,4 +1,4 @@
-import { Button, Stack, Tabs } from '@mantine/core';
+import { Button, ScrollArea, Stack, Tabs } from '@mantine/core';
 import { Link, useNavigate } from 'react-router';
 import { PageHeader } from '../../components/PageHeader.tsx';
 import { HistoryLogTab } from './HistoryLogTab.tsx';
@@ -43,11 +43,13 @@ export function AutomationsPage({ tab }: { tab: Tab }) {
                     empty={<EmptyState title="No automations" description="No automation rules are applied right now." />}
                 >
                     {(rules) => (
-                        <Stack gap="lg">
-                            {rules.map((rule) => (
-                                <AutomationCard key={rule.id} automation={rule} />
-                            ))}
-                        </Stack>
+                        <ScrollArea.Autosize mah="calc(100vh - 280px)" type="auto" offsetScrollbars>
+                            <Stack gap="lg">
+                                {rules.map((rule) => (
+                                    <AutomationCard key={rule.id} automation={rule}/>
+                                ))}
+                            </Stack>
+                        </ScrollArea.Autosize>
                     )}
                 </QueryContent>
             ) : (
