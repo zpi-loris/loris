@@ -4,6 +4,7 @@
 #include "loris/models/function.h"
 #include "loris/models/report.h"
 #include "loris/models/sensor.h"
+#include "loris/pm.h"
 #include "loris/result.h"
 
 #include <zephyr/device.h>
@@ -64,7 +65,7 @@ result_t report_weight(report_t* out, sensor_t* sensor) {
     return ERROR;
   };
 
-  float measure = (sensor_value_to_float(&val) - tare) * 100000;
+  float measure = (sensor_value_to_float(&val) * 100000) - tare;
 
   *out = (report_t){ .sensor_id = sensor->id,
                      .which_value = REPORT_VALUE_FLOAT,
@@ -85,13 +86,12 @@ bool turn_on_servo() {
     LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
     return false;
   }
-#ifdef CONFIG_PM
-  pm_lock_get();
-#endif
+  lr_pm_lock_get();
   return true;
 }
 
 bool turn_off_servo() {
+  lr_pm_lock_put();
   if (!pwm_is_ready_dt(&servo)) {
     LOG_ERR("PWM servo device not ready");
     return false;
@@ -102,9 +102,6 @@ bool turn_off_servo() {
     LOG_ERR("pwm_set_pulse_dt failed: %d", ret);
     return false;
   }
-#ifdef CONFIG_PM
-  pm_lock_put();
-#endif
   return true;
 }
 
@@ -119,8 +116,10 @@ result_t tare_weight(void* unused) {
     k_sleep(K_SECONDS(3));
     tare += sensor_value_to_float(&val);
   }
-
   tare /= 5;
+  tare *= 100000;
+
+  LOG_INF("Calibrated weight, new tare is %f", (double)tare);
   return OK;
 }
 
