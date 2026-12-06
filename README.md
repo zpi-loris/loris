@@ -3,9 +3,11 @@
 Automations consist of three main sections: **Triggers**, **Conditions**, and
 **Actions**.
 
----
-
 ### Triggers
+
+Triggers are a starting point of an automation. They define an **event** that
+should trigger the automation. Each one from the list is treated separately and
+can invoke the automation in the same way.
 
 #### Sensor
 
@@ -89,9 +91,9 @@ using either a single time string or an explicit hour/minute object.
 
 ##### Common Parameters
 
-| Parameter | Type                 | Required | Description                                                                                                                                        |
-| :-------- | :------------------- | :------: | :------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `time`    | `string` \| `object` |   Yes    | The target invocation time, formatted either as an `"HH:MM"` string or an object containing `Hour` and `Minute` (minute defaults to 0 if ommited). |
+| Parameter | Type                 | Required | Description                                                                                                                                       |
+| :-------- | :------------------- | :------: | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `time`    | `string` \| `object` |   Yes    | The target invocation time, formatted either as an `"HH:MM"` string or an object containing `hour` and `minute` (minute defaults to 0 if omited). |
 
 ---
 
@@ -113,7 +115,7 @@ triggers:
         minute: 0
 ```
 
-### 2. Conditions
+### Conditions
 
 Conditions act as optional gates checked after a trigger fires. All defined
 conditions must evaluate to `true` for the automation's actions to execute.
@@ -200,8 +202,8 @@ Checks whether the current time falls within a specified time window. Both
 
 | Parameter | Type                 | Required | Description                                                                            |
 | :-------- | :------------------- | :------: | :------------------------------------------------------------------------------------- |
-| `after`   | `string` \| `object` |   No*    | Passes if the current time is after this timestamp (`"HH:MM"` or `{ Hour, Minute }`).  |
-| `before`  | `string` \| `object` |   No*    | Passes if the current time is before this timestamp (`"HH:MM"` or `{ Hour, Minute }`). |
+| `after`   | `string` \| `object` |   No*    | Passes if the current time is after this timestamp (`"HH:MM"` or `{ hour, minute }`).  |
+| `before`  | `string` \| `object` |   No*    | Passes if the current time is before this timestamp (`"HH:MM"` or `{ hour, minute }`). |
 
 _\*At least one of `after` or `before` must be specified._
 
@@ -226,10 +228,10 @@ conditions:
 conditions:
   - time:
       after:
-        Hour: 22
+        hour: 22
       before:
-        Hour: 6
-        Minute: 30
+        hour: 6
+        minute: 30
 ```
 
 ### Actions
@@ -237,20 +239,18 @@ conditions:
 Actions define the tasks executed when a trigger fires and all conditions pass.
 Actions run sequentially in the order they are listed.
 
----
-
 #### Device Call (`device-call`)
 
 Invokes an actuation function exposed by a target device's capabilities.
 
 ##### Parameters
 
-| Parameter    | Type                              | Required | Description                                                                                              |
-| :----------- | :-------------------------------- | :------: | :------------------------------------------------------------------------------------------------------- |
-| `device`     | `string`                          |   Yes    | Friendly name of the target device (e.g., `"Living Room Light"`).                                        |
-| `function`   | `string`                          |   Yes    | Name of the actuation function exposed by the device capabilities (e.g., `set_power`, `set_brightness`). |
-| `value`      | `boolean` \| `number` \| `string` |    No    | Optional argument passed to the function (e.g., `true`, `75`, or `"warm"`).                              |
-| `wake-after` | `integer`                         |    No    | Optional define a interval after which the device should wake up again for another downlink (in seconds) |
+| Parameter    | Type                              | Required | Description                                                                                                |
+| :----------- | :-------------------------------- | :------: | :--------------------------------------------------------------------------------------------------------- |
+| `device`     | `string`                          |   Yes    | Friendly name of the target device (e.g., `"Living Room Light"`).                                          |
+| `function`   | `string`                          |   Yes    | Name of the actuation function exposed by the device capabilities (e.g., `set_power`, `set_brightness`).   |
+| `value`      | `boolean` \| `number` \| `string` |    No    | Optional argument passed to the function (e.g., `true`, `75`, or `"warm"`).                                |
+| `wake-after` | `integer`                         |    No    | Optionaly defines a interval after which the device should wake up again for another downlink (in seconds) |
 
 ##### Examples
 
@@ -282,4 +282,61 @@ actions:
   - device-call:
       device: "Coffee Maker"
       function: start_brew
+```
+
+#### Http Request (http)
+
+Sends HTTP and HTTPS requests to a web service. Most of the HTTP methods are
+allowed and there can be even request headers specified. **It can be used for
+example to connect some message queues or push notification service like
+ntfy.sh**
+
+##### Parameters
+
+| Parameter | Type       | Required | Description                                                                                                                                                                                                                   |
+| :-------- | :--------- | :------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get`     | `string`   |   No*    | URL for HTTP GET method                                                                                                                                                                                                       |
+| `post`    | `string`   |   No*    | URL for HTTP POST method                                                                                                                                                                                                      |
+| `put`     | `string`   |   No*    | URL for HTTP PUT method                                                                                                                                                                                                       |
+| `patch`   | `string`   |   No*    | URL for HTTP PATCH method                                                                                                                                                                                                     |
+| `delete`  | `string`   |   No*    | URL for HTTP DELETE method                                                                                                                                                                                                    |
+| `text`    | `string`   |    No    | Optional text body, encoded as UTF8 text. Body is used only in `post`, `put` and `patch` requests                                                                                                                             |
+| `json`    | `string`   |    No    | Optional json body, encoded as UTF8 text. This sets application/json content type. Body is used only in `post`, `put` and `patch` requests                                                                                    |
+| `headers` | `object[]` |    No    | Optionaly defines http request headers. They must be formatted as a list of objects containing `header` and `value`. Keep in mind that **only request headers are allowed** and values must contain only non ASCII characters |
+
+_\*At least one of `get`, `post`, `put`, `patch`, `delete` must be specified._
+
+##### Examples
+
+**Simple GET request**
+
+```yaml
+actions:
+  - http:
+      get: https://example.com
+```
+
+**POST request with text body**
+
+```yaml
+actions:
+  - device-call:
+      post: https://ntfy.sh/my-topic
+      text: |
+        This is an example text body. It can be longer than anything allowed. For example i can write this all day and not get tired. You see ?
+```
+
+**POST request with body and additional headers**
+
+```yaml
+actions:
+  - device-call:
+      post: https://ntfy.sh/my-topic
+      text: |
+        This is an example text body. It can be longer than anything allowed. For example i can write this all day and not get tired. You see ?
+      headers:
+        - header: Title
+          value: This is a TITLE my friend
+        - header: Priority
+          value: urgent
 ```
