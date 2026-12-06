@@ -33,15 +33,5 @@ public static class ConfigWebHostExtensions
 
             return builder;
         }
-
-        public IWebHostBuilder ConfigureLorisLocalhost(int port)
-        {
-            builder.ConfigureKestrel(serverOptions =>
-            {
-                serverOptions.ListenLocalhost(port);
-            });
-
-            return builder;
-        }
     }
 }
