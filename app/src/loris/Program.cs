@@ -64,6 +64,9 @@ builder.Services.AddSingleton<IAckChannelHandler, AckChannelHandler>();
 // Register all custom automations blocks compilers
 builder.Services.AddConfigAutomationsCompilers();
 
+// add httpClientFactory for automations
+builder.Services.AddHttpClient();
+
 // Services for controller
 builder.Services.AddTransient<IChirpstackService, ChirpstackService>();
 builder.Services.AddTransient<IAutomationService, AutomationService>();
