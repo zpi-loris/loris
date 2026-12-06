@@ -32,11 +32,11 @@ static const uint8_t RAMP_DOWN_DELAY_MSEC = 10;
 static const uint16_t ENSURE_PUMP_OFF_RETRY_MSECS = 500;
 static const uint8_t MAX_PWM_DUTY_PERC = 100;
 
-static bool is_pump_locked = false;
+static bool is_pump_on = false;
 
 void lock_pump(void) {
-  if (!is_pump_locked) {
-    is_pump_locked = true;
+  if (!is_pump_on) {
+    is_pump_on = true;
 #ifdef CONFIG_PM
     lr_pm_lock_get();
 #endif
@@ -44,8 +44,8 @@ void lock_pump(void) {
 }
 
 void unlock_pump(void) {
-  if (is_pump_locked) {
-    is_pump_locked = false;
+  if (is_pump_on) {
+    is_pump_on = false;
 #ifdef CONFIG_PM
     lr_pm_lock_put();
 #endif
@@ -164,6 +164,17 @@ result_t function_turn_on_pump_for_secs(void* v_secs) {
   return OK;
 }
 
+result_t report_pump_is_on(report_t* out, sensor_t* sensor) {
+  LOG_INF("Reporting if pump is on");
+
+  *out = (report_t){
+    .sensor_id = sensor->id,
+    .which_value = REPORT_VALUE_BOOL,
+    .value.bool_val = is_pump_on,
+  };
+  return OK;
+}
+
 bool setup_devices(void) {
   LOG_INF("Setting up devices");
 
@@ -200,6 +211,17 @@ int main() {
 
   capabilities_t capabilities;
   capabilities_init(&capabilities, "plant-irrigator", DEVICE_CLASS_A);
+
+  capabilities_add_sensor(
+      &capabilities,
+      "pump_state",
+      "Is pump on?",
+      SENSOR_VALUE_TYPE_BOOL,
+      SENSOR_SEMANTICS_UNIVERSAL,
+      "",
+      &report_pump_is_on,
+      30
+  );
 
   capabilities_add_function(
       &capabilities,
