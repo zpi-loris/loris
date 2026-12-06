@@ -378,6 +378,8 @@ result_t decode_downlink(downlink_t* out, const char* buf_in, size_t buf_size) {
     out->payload.call.function_id = pb_dl.payload.call.function_id;
     out->payload.call.which_value = pb_dl.payload.call.which_value;
     switch (out->payload.call.which_value) {
+    case CALL_VALUE_VOID:
+      break;
     case CALL_VALUE_INT:
       out->payload.call.value.int_val = pb_dl.payload.call.value.int_val;
       break;
