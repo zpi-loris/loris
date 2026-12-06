@@ -24,6 +24,7 @@ public class FunctionsController(IFunctionService functionService) : ControllerB
     /// </summary>
     /// <param name="id">The ID of the function to invoke.</param>
     /// <param name="request">The request body containing the parameters for the function.</param>
+    /// <param name="wakeAfter">Optionally specify the inverval (seconds) after which the device must wake outside of it's regular schedule.</param>
     /// <remarks>
     /// Invokes a device function by providing its unique identifier
     /// and optional function argument in the request body. The request is validated against
@@ -39,6 +40,7 @@ public class FunctionsController(IFunctionService functionService) : ControllerB
     public async Task<IActionResult> CallFunction(
         Guid id,
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CallFunctionRequest? request,
+        [FromQuery] int? wakeAfter,
         CancellationToken ct
-    ) => this.ToActionResult(await _functionService.CallFunction(id, request, ct));
+    ) => this.ToActionResult(await _functionService.CallFunction(id, request, wakeAfter, ct));
 }
