@@ -120,9 +120,7 @@ public class HttpRequestActionCompiler(IHttpClientFactory clientFactory)
             var response = await client.SendAsync(request, token);
             if (!response.IsSuccessStatusCode)
             {
-                return Result.Failure(
-                    ActionErrors.HttpRequestFailed(response.Content.ToString() ?? "Unknown")
-                );
+                return Result.Failure(ActionErrors.HttpRequestFailed(response.StatusCode));
             }
             return Result.Success();
         };
