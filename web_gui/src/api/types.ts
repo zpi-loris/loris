@@ -1,5 +1,6 @@
 export type Uuid = string;
 export type IsoDateTime = string;
+export type TimeSpanString = string;
 export type NumberLike = number | string;
 
 export type DeviceStatus = 'pending' | 'ignored' | 'active' | 'disconnected';
@@ -125,4 +126,112 @@ export interface UpdateUserRequest {
     username?: string | null;
     password?: string | null;
     role?: UserRole | null;
+}
+
+export interface TimeMap {
+    hour: NumberLike;
+    minute?: NumberLike;
+}
+
+export type TimeValue = TimeSpanString | TimeMap;
+
+export interface UnknownRuleItemDto {
+    $type: string;
+    [key: string]: unknown;
+}
+
+export interface TimeTriggerDto {
+    $type: 'time';
+    time: TimeValue;
+}
+
+export interface SensorCrossedTriggerDto {
+    $type: 'sensor-crossed';
+    device: string;
+    sensor: string;
+    value: NumberLike;
+    topBottom?: boolean;
+}
+
+export interface SensorTriggerDto {
+    $type: 'sensor';
+    device: string;
+    sensor: string;
+    changed?: boolean;
+    crossed?: NumberLike;
+    'top-bottom'?: boolean;
+    above?: NumberLike;
+    below?: NumberLike;
+    value?: ReadingValue;
+}
+
+export interface ExampleTriggerDto {
+    $type: 'example';
+    name: string;
+    value: NumberLike;
+}
+
+export type KnownTriggerDto = TimeTriggerDto | SensorCrossedTriggerDto | SensorTriggerDto | ExampleTriggerDto;
+export type TriggerDto = KnownTriggerDto | UnknownRuleItemDto;
+
+export interface TimeConditionDto {
+    $type: 'time';
+    after?: TimeValue;
+    before?: TimeValue;
+}
+
+export interface SensorConditionDto {
+    $type: 'sensor';
+    device: string;
+    sensor: string;
+    is?: ReadingValue;
+    not?: ReadingValue;
+    above?: NumberLike;
+    below?: NumberLike;
+}
+
+export interface ExampleConditionDto {
+    $type: 'example';
+    name: string;
+}
+
+export type KnownConditionDto = TimeConditionDto | SensorConditionDto | ExampleConditionDto;
+export type ConditionDto = KnownConditionDto | UnknownRuleItemDto;
+
+export interface DeviceCallActionDto {
+    $type: 'device-call';
+    device: string;
+    function: string;
+    value?: ReadingValue;
+    'wake-after'?: NumberLike | null;
+}
+
+export interface ExampleActionDto {
+    $type: 'example';
+    name: string;
+}
+
+export type KnownActionDto = DeviceCallActionDto | ExampleActionDto;
+export type ActionDto = KnownActionDto | UnknownRuleItemDto;
+
+export interface AutomationDto {
+    id: Uuid;
+    name: string;
+    triggers: TriggerDto[];
+    conditions: ConditionDto[];
+    actions: ActionDto[];
+}
+
+export interface MetConditionResponse {
+    condition: ConditionDto;
+    met: boolean;
+}
+
+export interface AutomationLogResponse {
+    trigger?: TriggerDto;
+    time?: IsoDateTime;
+    metConditions?: MetConditionResponse[];
+    action?: ActionDto;
+    succeed?: boolean;
+    error?: string | null;
 }
