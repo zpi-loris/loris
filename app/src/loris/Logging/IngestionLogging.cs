@@ -1,4 +1,5 @@
 using Google.Protobuf;
+using Loris.Models;
 using Loris.Protocol;
 
 namespace Loris.Logging;
@@ -90,25 +91,27 @@ public static partial class IngestionLogging
 
     [LoggerMessage(
         EventId = 1009,
-        EventName = nameof(ChirpstackUplinkJsonParsingFailed),
+        EventName = nameof(ChirpstackEventJsonParsingFailed),
         Level = LogLevel.Warning,
-        Message = "Failed to parse ChirpStack payload: Content is not valid JSON (Length: {PayloadLength} bytes)"
+        Message = "Failed to parse ChirpStack {Event} payload: Content is not valid JSON (Length: {PayloadLength} bytes)"
     )]
-    public static partial void ChirpstackUplinkJsonParsingFailed(
+    public static partial void ChirpstackEventJsonParsingFailed(
         this ILogger logger,
         InvalidJsonException ex,
+        string @event,
         long payloadLength
     );
 
     [LoggerMessage(
         EventId = 1010,
-        EventName = nameof(ChirpstackUplinkSchemaMismatch),
+        EventName = nameof(ChirpstackProtoSchemaMismatch),
         Level = LogLevel.Warning,
-        Message = "ChirpStack JSON payload does not match UplinkEvent protobuf schema"
+        Message = "ChirpStack JSON payload does not match {Event} protobuf schema"
     )]
-    public static partial void ChirpstackUplinkSchemaMismatch(
+    public static partial void ChirpstackProtoSchemaMismatch(
         this ILogger logger,
-        InvalidProtocolBufferException ex
+        InvalidProtocolBufferException ex,
+        string @event
     );
 
     [LoggerMessage(
@@ -150,4 +153,69 @@ public static partial class IngestionLogging
         Message = "mqtt//{Host}:{Port} is unreachable"
     )]
     public static partial void IntegrationUnreachable(this ILogger logger, string host, int port);
+
+    [LoggerMessage(
+        EventId = 1015,
+        EventName = nameof(AckReceivedForUnknownDevice),
+        Level = LogLevel.Information,
+        Message = "Received ack for devEui: {DevEui} that is either not connected, deleted or unknown."
+    )]
+    public static partial void AckReceivedForUnknownDevice(this ILogger logger, DevEui devEui);
+
+    [LoggerMessage(
+        EventId = 1016,
+        EventName = nameof(ConfirmedDownlinkWorkerException),
+        Level = LogLevel.Error,
+        Message = "ConfirmedDownlinkWorker operation failed"
+    )]
+    public static partial void ConfirmedDownlinkWorkerException(this ILogger logger, Exception ex);
+
+    [LoggerMessage(
+        EventId = 1017,
+        EventName = nameof(ExhaustedRetryPolicy),
+        Level = LogLevel.Information,
+        Message = "Downlink {queueItemId} for device {devEui} exhausted retry policy"
+    )]
+    public static partial void ExhaustedRetryPolicy(
+        this ILogger logger,
+        Guid queueItemId,
+        DevEui devEui
+    );
+
+    [LoggerMessage(
+        EventId = 1018,
+        EventName = nameof(DownlinkAcknowledged),
+        Level = LogLevel.Information,
+        Message = "Downlink {queueItemId} for device {devEui} Acknowledged"
+    )]
+    public static partial void DownlinkAcknowledged(
+        this ILogger logger,
+        Guid queueItemId,
+        DevEui devEui
+    );
+
+    [LoggerMessage(
+        EventId = 1019,
+        EventName = nameof(DownlinkRetry),
+        Level = LogLevel.Information,
+        Message = "Retry for Downlink {queueItemId} for device {devEui}. Left retries: {counter}"
+    )]
+    public static partial void DownlinkRetry(
+        this ILogger logger,
+        Guid queueItemId,
+        DevEui devEui,
+        int counter
+    );
+
+    [LoggerMessage(
+        EventId = 1020,
+        EventName = nameof(DownlinkDeserializationFailed),
+        Level = LogLevel.Error,
+        Message = "Failed to deserialize enqueued downlink {queueItemId} with exception"
+    )]
+    public static partial void DownlinkDeserializationFailed(
+        this ILogger logger,
+        Guid queueItemId,
+        Exception ex
+    );
 }

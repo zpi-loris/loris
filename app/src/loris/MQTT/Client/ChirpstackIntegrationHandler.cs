@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Threading.Channels;
 using Google.Protobuf;
 using Loris.Logging;
 using Loris.Messages.Device;
 using Loris.Models;
 using Loris.Protocol;
+using ChirpstackAck = Chirpstack.Integration.AckEvent;
 //
 // It is by design to alias to not confuse our events
 // with chirpstack integration events
@@ -20,7 +22,7 @@ public class ChirpstackIntegrationHandler(
 
     private readonly ChannelWriter<IDeviceMessage> _deviceChannelWriter = channelWriter;
 
-    public IReadOnlyList<Func<string, CancellationToken, Task>> Subscriptions => [Up];
+    public IReadOnlyList<Func<string, CancellationToken, Task>> Subscriptions => [Up, Ack];
 
     public async Task Up(string jsonPayload, CancellationToken stoppingToken)
     {
@@ -30,7 +32,18 @@ public class ChirpstackIntegrationHandler(
         }
     }
 
-    private bool TryExtractUplinkMessage(string json, out UplinkMessage message)
+    public async Task Ack(string jsonPayload, CancellationToken stoppingToken)
+    {
+        if (TryExtractAckMessage(jsonPayload, out var message))
+        {
+            await _deviceChannelWriter.WriteAsync(message, stoppingToken);
+        }
+    }
+
+    private bool TryExtractUplinkMessage(
+        string json,
+        [NotNullWhen(true)] out UplinkMessage? message
+    )
     {
         message = default;
 
@@ -42,12 +55,12 @@ public class ChirpstackIntegrationHandler(
         }
         catch (InvalidJsonException ex)
         {
-            _logger.ChirpstackUplinkJsonParsingFailed(ex, json.Length);
+            _logger.ChirpstackEventJsonParsingFailed(ex, "uplink", json.Length);
             return false;
         }
         catch (InvalidProtocolBufferException ex)
         {
-            _logger.ChirpstackUplinkSchemaMismatch(ex);
+            _logger.ChirpstackProtoSchemaMismatch(ex, "uplink");
             return false;
         }
 
@@ -80,6 +93,36 @@ public class ChirpstackIntegrationHandler(
             Payload = uplink,
             DevEUI = devEui,
             DateTime = uplinkEvent.Time.ToDateTime(),
+        };
+        return true;
+    }
+
+    private bool TryExtractAckMessage(string json, [NotNullWhen(true)] out AckMessage? message)
+    {
+        message = default;
+
+        ChirpstackAck ack;
+        try
+        {
+            ack = ChirpstackAck.Parser.ParseJson(json);
+        }
+        catch (InvalidJsonException ex)
+        {
+            _logger.ChirpstackEventJsonParsingFailed(ex, "ack", json.Length);
+            return false;
+        }
+        catch (InvalidProtocolBufferException ex)
+        {
+            _logger.ChirpstackProtoSchemaMismatch(ex, "ack");
+            return false;
+        }
+
+        message = new AckMessage
+        {
+            QueueItemId = Guid.Parse(ack.QueueItemId),
+            DevEui = DevEui.Parse(ack.DeviceInfo.DevEui),
+            Acknowledged = ack.Acknowledged,
+            DateTime = ack.Time.ToDateTime(),
         };
         return true;
     }

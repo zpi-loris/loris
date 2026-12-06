@@ -25,6 +25,8 @@ public partial class LorisDbContext : IdentityDbContext<User, UserRole, Guid>
 
     public virtual DbSet<AutomationLog> AutomationLogs { get; set; }
 
+    public virtual DbSet<EnqueuedDownlink> EnqueuedDownlinks { get; set; }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
         optionsBuilder
             .UseNpgsql(options =>

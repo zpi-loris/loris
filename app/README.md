@@ -128,7 +128,10 @@ Devices and downlink service - data _going to_ the chirpstack
     to interact with **chirpstack's Tenant**. Can be obtained from the
     chirpstack cli or web GUI
 - **optional**:
-  - `Chirpstack__DeviceService__Port` - specified api port. - _**8080 if
+  - `Chirpstack__DeviceService__Port` - specifies api port. - _**8080 if
+    ommited**_
+  - `Chirpstack__DeviceService__Downlink__RetryCount` - specifies the amount
+    of retry attempts for **unacknowledged downlinks**. - _**defaults to 3 if
     ommited**_
 
 ## Building and running
