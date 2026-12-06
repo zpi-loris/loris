@@ -226,6 +226,7 @@ result_t function_buzz_beep(void* v_msecs) {
 result_t function_set_led_green(void* v_brightness) {
   int32_t brightness = *(int32_t*)v_brightness;
   brightness = CLAMP(brightness, 0, 100);
+  LOG_INF("Setting GREEN brightness to %d", brightness);
   led_set_brightness_dt(&fn_led_green, brightness);
   return OK;
 }
@@ -233,6 +234,7 @@ result_t function_set_led_green(void* v_brightness) {
 result_t function_set_led_yellow(void* v_brightness) {
   int32_t brightness = *(int32_t*)v_brightness;
   brightness = CLAMP(brightness, 0, 100);
+  LOG_INF("Setting YELLOW brightness to %d", brightness);
   led_set_brightness_dt(&fn_led_yellow, brightness);
   return OK;
 }
@@ -240,6 +242,7 @@ result_t function_set_led_yellow(void* v_brightness) {
 result_t function_set_led_red(void* v_brightness) {
   int32_t brightness = *(int32_t*)v_brightness;
   brightness = CLAMP(brightness, 0, 100);
+  LOG_INF("Setting RED brightness to %d", brightness);
   led_set_brightness_dt(&fn_led_red, brightness);
   return OK;
 }

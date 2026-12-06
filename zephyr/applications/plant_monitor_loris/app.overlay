@@ -52,12 +52,12 @@
         <LEDC_CH0_GPIO22>, // fn-led-green
 
         // In prod
-        /* <LEDC_CH1_GPIO1>, // fn-led-yellow */
-        /* <LEDC_CH2_GPIO3>, // fn-led-red */
+        <LEDC_CH1_GPIO1>, // fn-led-yellow
+        <LEDC_CH2_GPIO3>, // fn-led-red
 
         // When testing to keep UART
-        <LEDC_CH1_GPIO25>, // fn-led-yellow
-        <LEDC_CH2_GPIO26>, // fn-led-red
+        /* <LEDC_CH1_GPIO25>, // fn-led-yellow */
+        /* <LEDC_CH2_GPIO26>, // fn-led-red */
 
         <LEDC_CH3_GPIO15>, // info-led-red
         <LEDC_CH4_GPIO2>, // info-led-green
