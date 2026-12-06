@@ -203,6 +203,35 @@ namespace Loris.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Loris.Models.EnqueuedDownlink", b =>
+                {
+                    b.Property<Guid>("QueueItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("queue_item_id");
+
+                    b.Property<int>("Counter")
+                        .HasColumnType("integer")
+                        .HasColumnName("counter");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Downlink")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("downlink");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("QueueItemId")
+                        .HasName("pk_enqueued_downlinks");
+
+                    b.ToTable("enqueued_downlinks", (string)null);
+                });
+
             modelBuilder.Entity("Loris.Models.Function", b =>
                 {
                     b.Property<Guid>("FunctionId")
