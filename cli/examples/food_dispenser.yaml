@@ -6,6 +6,6 @@
   conditions: []
   actions:
     - device-call:
-        deviceName: killjoy-panther162815
-        functionName: turn_on_for_seconds
-        value: "10"
+        device: kind-dingo140548
+        function: Food dispenser
+        value: 1
