@@ -75,7 +75,7 @@ result_t report_weight(report_t* out, sensor_t* sensor) {
 
   float raw = sensor_value_to_float(&val) - tare;
   LOG_INF("Raw measure: %f", (double)raw);
-  int measure = raw * 20000000;
+  int measure = raw * 7000000;
 
   if (measure < 0) {
     measure *= -1;
