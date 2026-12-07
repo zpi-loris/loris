@@ -214,7 +214,7 @@ int main() {
 
   capabilities_add_sensor(
       &capabilities,
-      "pump_state",
+      "Pump state",
       "Is pump on?",
       SENSOR_VALUE_TYPE_BOOL,
       SENSOR_SEMANTICS_UNIVERSAL,
@@ -225,7 +225,7 @@ int main() {
 
   capabilities_add_function(
       &capabilities,
-      "turn_on_pump",
+      "Turn on pump",
       "",
       FUNC_ARG_TYPE_VOID,
       &function_turn_on_pump
@@ -233,7 +233,7 @@ int main() {
 
   capabilities_add_function(
       &capabilities,
-      "turn_off_pump",
+      "Turn off pump",
       "",
       FUNC_ARG_TYPE_VOID,
       &function_turn_off_pump
@@ -241,7 +241,7 @@ int main() {
 
   capabilities_add_function(
       &capabilities,
-      "turn_on_pump_n_secs",
+      "Turn on for N seconds",
       "Turn on the pump for N seconds.",
       FUNC_ARG_TYPE_INT,
       &function_turn_on_pump_for_secs

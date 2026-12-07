@@ -346,7 +346,7 @@ int main() {
   capabilities_init(&capabilities, "plant-monitor", DEVICE_CLASS_A);
   capabilities_add_sensor(
       &capabilities,
-      "env_temp_sensor",
+      "Environment temp sensor",
       // "Measures the temperature of the environment",
       "",
       SENSOR_VALUE_TYPE_FLOAT,
@@ -358,7 +358,7 @@ int main() {
 
   capabilities_add_sensor(
       &capabilities,
-      "soil_temp_sensor",
+      "Soil temp sensor",
       // "Measures the temperature of the environment",
       "",
       SENSOR_VALUE_TYPE_FLOAT,
@@ -370,7 +370,7 @@ int main() {
 
   capabilities_add_sensor(
       &capabilities,
-      "moisture_sensor",
+      "Moisture sensor",
       // "Measures the soil moisture in the greenhouse",
       "",
       SENSOR_VALUE_TYPE_FLOAT,
@@ -382,15 +382,15 @@ int main() {
 
   capabilities_add_function(
       &capabilities,
-      "beep_msecs",
       "Beep for n msecs",
+      "Buzzer beep",
       FUNC_ARG_TYPE_INT,
       &function_buzz_beep
   );
 
   capabilities_add_function(
       &capabilities,
-      "set_led_green",
+      "Set LED green",
       "0-100",
       FUNC_ARG_TYPE_INT,
       &function_set_led_green
@@ -398,7 +398,7 @@ int main() {
 
   capabilities_add_function(
       &capabilities,
-      "set_led_yellow",
+      "Set LED yellow",
       "0-100",
       FUNC_ARG_TYPE_INT,
       &function_set_led_yellow
@@ -406,7 +406,7 @@ int main() {
 
   capabilities_add_function(
       &capabilities,
-      "set_led_red",
+      "Set LED red",
       "0-100",
       FUNC_ARG_TYPE_INT,
       &function_set_led_red
