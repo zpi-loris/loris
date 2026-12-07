@@ -34,6 +34,8 @@ based devices using custom _loris_ protobuf protocol.
 ├── scripts               # infrustructure scripts
 ├── web_gui
 └── zephyr                # framework project and ready to use implementations
+    ├── applications      # sample devices applications
+    └── modules/libloris  # main framework module
 ```
 
 ## Automations
