@@ -299,8 +299,7 @@ extern void dl_thread(void* capabilities, void* unused1, void* unused2) {
                   func->id,
                   func->name.ptr
               );
-            }
-            if (dl_msg.payload.call.has_wake_after_secs) {
+            } else if (dl_msg.payload.call.has_wake_after_secs) {
               k_work_schedule(
                   &delayed_hello_ul,
                   K_SECONDS(dl_msg.payload.call.wake_after_secs)
