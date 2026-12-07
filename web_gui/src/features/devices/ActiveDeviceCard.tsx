@@ -7,9 +7,10 @@ import { useDisconnectDevice } from './hooks';
 import { DevEuiBadge, LastSeenBadge } from './DeviceBadges.tsx';
 import { FunctionInvoker } from './FunctionInvoker.tsx';
 import { SensorPanel } from '../sensors/SensorPanel.tsx';
-import { IconPin } from '@tabler/icons-react';
+import { IconPin, IconPinnedOff } from '@tabler/icons-react';
 import type { TimeRangeKey } from '../sensors/timeRange.ts';
 import { AdminOnly } from '../../auth/guards.tsx';
+import { useDashboardPins } from '../dashboard/dashboardStore.ts';
 
 export function ActiveDeviceCard({ device, range, defaultExpanded = false }: {
     device: DeviceDetailsResponse;
@@ -19,6 +20,7 @@ export function ActiveDeviceCard({ device, range, defaultExpanded = false }: {
     const [expanded, setExpanded] = useState(defaultExpanded);
     const [hasOpened, setHasOpened] = useState(defaultExpanded);
     const disconnect = useDisconnectDevice();
+    const dashboard = useDashboardPins();
 
     const sensors = device.sensors ?? [];
     const functions = device.functions ?? [];
@@ -83,6 +85,7 @@ export function ActiveDeviceCard({ device, range, defaultExpanded = false }: {
                             <Stack gap="sm">
                                 <Text fw={700}>Sensors:</Text>
                                 {sensors.map((sensor) => {
+                                    const pinned = dashboard.isPinned(sensor.sensorId);
                                     return (
                                         <SensorPanel
                                             key={sensor.sensorId}
@@ -90,13 +93,32 @@ export function ActiveDeviceCard({ device, range, defaultExpanded = false }: {
                                             range={range}
                                             enabled={expanded}
                                             actions={
-                                                <Button
-                                                    variant="default"
-                                                    size="xs"
-                                                    leftSection={<IconPin size={16}/>}
-                                                >
-                                                    Add to Dashboard
-                                                </Button>
+                                                pinned ? (
+                                                    <Button
+                                                        variant="default"
+                                                        size="xs"
+                                                        leftSection={<IconPinnedOff size={16} />}
+                                                        onClick={() => dashboard.remove(sensor.sensorId)}
+                                                    >
+                                                        Remove from Dashboard
+                                                    </Button>
+                                                ) : (
+                                                    <Button
+                                                        variant="default"
+                                                        size="xs"
+                                                        leftSection={<IconPin size={16} />}
+                                                        onClick={() =>
+                                                            dashboard.add({
+                                                                deviceId: device.deviceId,
+                                                                sensorId: sensor.sensorId,
+                                                                deviceName: device.friendlyName,
+                                                                sensorName: sensor.name,
+                                                            })
+                                                        }
+                                                    >
+                                                        Add to Dashboard
+                                                    </Button>
+                                                )
                                             }
                                         />
                                     );
