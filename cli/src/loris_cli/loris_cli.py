@@ -653,27 +653,27 @@ subparsers = parser.add_subparsers(help="Subcommand help")
 # =========
 #  Devices
 # =========
+# Device: `loris device [-l] [-d] <subcommand>`
 device_subparser = subparsers.add_parser("device", help="Device submenu")
 device_subparser.set_defaults(func=lambda _args: device_subparser.print_help())
-
+device_subparser.add_argument(
+    "-d", "--by-eui", help="Select the device by EUI", action="store_true"
+)
+device_subparser.add_argument(
+    "-l", "--long", help="Use a long listing format", action="store_true"
+)
 device_subparsers = device_subparser.add_subparsers(help="Device actions")
 
-# Accept: `loris device accept [-l] [-d] <device>`
+# Accept: `loris device [-l] [-d] accept <device>`
 accept_subparser = device_subparsers.add_parser("accept", help="Accept the device")
 accept_subparser.add_argument(
     "device",
     type=str,
     help="Friendly name (default) or the EUI (-d option) of the device",
 )
-accept_subparser.add_argument(
-    "-d", "--by-eui", help="Select the device by EUI", action="store_true"
-)
-accept_subparser.add_argument(
-    "-l", "--long", help="Use a long listing format", action="store_true"
-)
 accept_subparser.set_defaults(func=accept)
 
-# Disconnect: `loris device disconnect [-l] [-d] [-f] <device>`
+# Disconnect: `loris device [-l] [-d] disconnect [-f] <device>`
 disconnect_subparser = device_subparsers.add_parser(
     "disconnect", help="Disconnect the device"
 )
@@ -683,21 +683,12 @@ disconnect_subparser.add_argument(
     help="Friendly name (default) or the EUI (-d option) of the device",
 )
 disconnect_subparser.add_argument(
-    "-d", "--by-eui", help="Select the device by EUI", action="store_true"
-)
-disconnect_subparser.add_argument(
     "-f", "--force", help="Force disconnect", action="store_true"
-)
-disconnect_subparser.add_argument(
-    "-l", "--long", help="Use a long listing format", action="store_true"
 )
 disconnect_subparser.set_defaults(func=disconnect)
 
-# Ignore: `loris device ignore [-l] [-d] [-r] <device>`
+# Ignore: `loris device [-l] [-d] ignore [-r] <device>`
 ignore_subparser = device_subparsers.add_parser("ignore", help="Ignore the device")
-ignore_subparser.add_argument(
-    "-d", "--by-eui", help="Select the device by EUI", action="store_true"
-)
 ignore_subparser.add_argument(
     "-r", "--revert", help="Revert the ignore", action="store_true"
 )
@@ -706,36 +697,20 @@ ignore_subparser.add_argument(
     type=str,
     help="Friendly name (default) or the EUI (-d option) of the device",
 )
-ignore_subparser.add_argument(
-    "-l", "--long", help="Use a long listing format", action="store_true"
-)
 ignore_subparser.set_defaults(func=ignore)
 
-
-# Get: `loris device get [-l] [-d] <device>`
+# Get: `loris device [-l] [-d] get <device>`
 get_device_subparser = device_subparsers.add_parser(
-    "info", help="Show information about the device"
-)
-get_device_subparser.add_argument(
-    "-l", "--long", help="Use a long listing format", action="store_true"
-)
-get_device_subparser.add_argument(
-    "-d", "--by-eui", action="store_true", help="Select the device by EUI"
+    "get", help="Get information about the device"
 )
 get_device_subparser.add_argument(
     "device", type=str, help="Friendly name (default) or EUI (-d) of the device"
 )
 get_device_subparser.set_defaults(func=device)
 
-# Rename: `loris device rename [-l] [-d] <device> <new_friendly_name>`
+# Rename: `loris device [-l] [-d] rename <device> <new_friendly_name>`
 rename_device_subparser = device_subparsers.add_parser(
     "rename", help="Rename the device (changes the friendlyName)"
-)
-rename_device_subparser.add_argument(
-    "-l", "--long", help="Use a long listing format", action="store_true"
-)
-rename_device_subparser.add_argument(
-    "-d", "--by-eui", action="store_true", help="Select the device by EUI"
 )
 rename_device_subparser.add_argument(
     "device", type=str, help="Friendly name (default) or EUI (-d) of the device"
@@ -745,15 +720,9 @@ rename_device_subparser.add_argument(
 )
 rename_device_subparser.set_defaults(func=rename_device)
 
-# Replace: `loris device replace [-l] [-d] [-x] <old_device> <new_device>`
+# Replace: `loris device [-l] [-d] replace [-x] <old_device> <new_device>`
 replace_device_subparser = device_subparsers.add_parser(
     "replace", help="Replace the device (requires the same capabilities)"
-)
-replace_device_subparser.add_argument(
-    "-l", "--long", help="Use a long listing format", action="store_true"
-)
-replace_device_subparser.add_argument(
-    "-d", "--by-eui", action="store_true", help="Select the device by EUI"
 )
 replace_device_subparser.add_argument(
     "old_device", type=str, help="Friendly name (default) or EUI (-d) of the old device"
@@ -769,7 +738,7 @@ replace_device_subparser.add_argument(
 )
 replace_device_subparser.set_defaults(func=replace_device)
 
-# Remove: `loris device remove [-f] [-d] [-l] <device>`
+# Remove: `loris device [-l] [-d] remove [-f] <device>`
 remove_device_subparser = device_subparsers.add_parser(
     "remove", help="Remove the device"
 )
@@ -787,15 +756,12 @@ remove_device_subparser.add_argument(
 )
 remove_device_subparser.set_defaults(func=remove_device)
 
-# Invoke: `loris device invoke [-d] [-i] <device> <function> [-a arg]`
+# Invoke: `loris device [-d] [-l] invoke [-n] <device> <function> [-a arg]`
 invoke_device_subparser = device_subparsers.add_parser(
     "invoke", help="Invoke the device function"
 )
 invoke_device_subparser.add_argument("device", help="Device name or EUI")
 invoke_device_subparser.add_argument("function", help="Function name to invoke")
-invoke_device_subparser.add_argument(
-    "-d", "--by-eui", action="store_true", help="Select the device by EUI"
-)
 invoke_device_subparser.add_argument(
     "-n",
     "--identifier",
