@@ -1,3 +1,41 @@
+# loris
+
+Automation and monitoring platform with Web GUI and CLI working with zephyr
+based devices using custom _loris_ protobuf protocol.
+
+- Ready to use device designs including **plant monitoring**, **irigiation** and
+  **feeder systems**
+- Zephyr based **framework to build custom devices** with full loris
+  compatibility and out of the box LoRaWAN integration.
+- Complete **IoT platform optimised for timeseries data aggregation with custom
+  automation engine** system taking use of device's sensors data and time
+  changes.
+  - Invoke an actuation function on a device
+  - Call http endpoints for custom integrations
+- **Web GUI** for managing devices, sensors monitoring and automation rules
+  management with role based access so you can share your system with others not
+  worrying about breaking your configuration
+- **CLI** for local and ssh based configuration and device's management **using
+  Unix Sockets for IPC communication**. Validate, apply and view automations as
+  simple files on your file system with full source control capabilities.
+
+**Overview**
+
+```bash
+
+.
+├── app                   # IoT server platform
+├── chirpstack_simulator  # fork module with loris protocol integrated
+├── cli
+├── docs                  # documentation module
+├── images                # docker and compoose files for infrustructure
+├── protocol              # protobuf protocol definition
+├── schematics            # designed devices schematics
+├── scripts               # infrustructure scripts
+├── web_gui
+└── zephyr                # framework project and ready to use implementations
+```
+
 ## Automations
 
 Automations consist of three main sections: **Triggers**, **Conditions**, and
