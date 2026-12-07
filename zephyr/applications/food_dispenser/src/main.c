@@ -5,7 +5,6 @@
 #include "loris/models/report.h"
 #include "loris/models/sensor.h"
 #include "loris/result.h"
-#include "loris/utils.h"
 
 #include <zephyr/device.h>
 #include <zephyr/drivers/adc.h>
@@ -20,11 +19,11 @@
 #include <zephyr/sleep.h>
 #include <zephyr/sys/printk.h>
 
-#define LORAWAN_DEV_EUI { 0xC1, 0x01, 0x9A, 0xE8, 0x69, 0x8E, 0xCE, 0xEB }
-#define LORAWAN_JOIN_EUI { 0x50, 0x60, 0xAC, 0x5B, 0xD9, 0xB5, 0x0B, 0xB1 }
+#define LORAWAN_DEV_EUI { 0x85, 0x35, 0x9F, 0x14, 0x85, 0x7A, 0x95, 0xB3 }
+#define LORAWAN_JOIN_EUI { 0xC0, 0xE8, 0xB0, 0x46, 0xDD, 0xFA, 0x7F, 0x02 }
 #define LORAWAN_APP_KEY                                                        \
-  { 0xB9, 0x2B, 0x9B, 0x41, 0x34, 0xC1, 0xD2, 0x0E,                            \
-    0xC4, 0x34, 0x73, 0x46, 0x20, 0x92, 0x89, 0xB2 }
+  { 0x9F, 0xFF, 0xAA, 0x74, 0x73, 0x88, 0xD1, 0x58,                            \
+    0x23, 0x4D, 0x8A, 0x28, 0x76, 0x6F, 0x27, 0x1D }
 
 LOG_MODULE_REGISTER(lorawan_main_test, LOG_LEVEL_INF);
 
@@ -74,15 +73,17 @@ result_t report_weight(report_t* out, sensor_t* sensor) {
     return ERROR;
   };
 
-  float measure = (sensor_value_to_float(&val) - tare) * 160000000;
+  float raw = sensor_value_to_float(&val) - tare;
+  LOG_INF("Raw measure: %f", (double)raw);
+  int measure = raw * 7000000;
 
   if (measure < 0) {
     measure *= -1;
   }
 
   *out = (report_t){ .sensor_id = sensor->id,
-                     .which_value = REPORT_VALUE_FLOAT,
-                     .value.float_val = measure };
+                     .which_value = REPORT_VALUE_INT,
+                     .value.int_val = measure };
 
   return OK;
 }
@@ -214,9 +215,9 @@ int main() {
   capabilities_init(&capabilities, "food_dispenser", DEVICE_CLASS_A);
   capabilities_add_sensor(
       &capabilities,
-      "weight_measure",
-      "Measure feeder item weight",
-      SENSOR_VALUE_TYPE_FLOAT,
+      "Weight",
+      "",
+      SENSOR_VALUE_TYPE_INT,
       SENSOR_SEMANTICS_WEIGHT,
       "g",
       &report_weight,
@@ -225,32 +226,32 @@ int main() {
 
   capabilities_add_function(
       &capabilities,
-      "turn_on",
-      "Turn on dispenser",
+      "Dispense",
+      "",
       FUNC_ARG_TYPE_VOID,
       &turn_on
   );
 
   capabilities_add_function(
       &capabilities,
-      "turn_off",
-      "Turn off dispenser",
+      "Stop dispensing",
+      "",
       FUNC_ARG_TYPE_VOID,
       &turn_off
   );
 
   capabilities_add_function(
       &capabilities,
-      "turn_on_n_seconds",
-      "Turn on dispenser for <arg> seconds",
+      "Dispense for N seconds",
+      "Turn on the dispenser for <arg> seconds",
       FUNC_ARG_TYPE_INT,
       &turn_on_n_seconds
   );
 
   capabilities_add_function(
       &capabilities,
-      "tare",
-      "Tare weight sensor",
+      "Tare the weight",
+      "Required for measuring weight",
       FUNC_ARG_TYPE_VOID,
       &tare_weight
   );
