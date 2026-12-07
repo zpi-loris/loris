@@ -2,7 +2,7 @@
   name: Another Automation
   triggers:
     - example:
-        name: test
+        name: test2
         value: 5
     - example:
         name: test
