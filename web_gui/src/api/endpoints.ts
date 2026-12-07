@@ -1,4 +1,6 @@
 import type {
+    AutomationDto,
+    AutomationLogResponse,
     CreateUserRequest,
     DeviceDetailsResponse,
     DeviceResponse,
@@ -73,3 +75,18 @@ export const getSensorReadings = (sensorId: Uuid, from: Date, to: Date, signal?:
         query: { from: from.toISOString(), to: to.toISOString() },
         signal,
     });
+
+export const getAutomationLogs = (from: Date, to: Date, signal?: AbortSignal) =>
+    apiFetch<AutomationLogResponse[]>('/api/automations/logs', {
+        query: { from: from.toISOString(), to: to.toISOString() },
+        signal,
+    });
+
+export const getAutomations = (signal?: AbortSignal) =>
+    apiFetch<AutomationDto[]>('/api/automations', { signal });
+
+export const validateAutomations = (rules: AutomationDto[]) =>
+    apiFetch<void>('/api/automations/validate', { method: 'POST', body: rules });
+
+export const applyAutomations = (rules: AutomationDto[]) =>
+    apiFetch<void>('/api/automations/apply', { method: 'POST', body: rules });
