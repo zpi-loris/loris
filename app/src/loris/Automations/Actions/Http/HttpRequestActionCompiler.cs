@@ -1,10 +1,9 @@
-using System.Net.Http.Headers;
 using System.Text.Json;
 using Loris.Results;
 using Loris.Results.Errors;
 using static System.Net.Mime.MediaTypeNames;
 
-namespace Loris.Automations.Actions.Example;
+namespace Loris.Automations.Actions.Http;
 
 public class HttpRequestActionCompiler(IHttpClientFactory clientFactory)
     : ActionCompilerBase<HttpRequestActionDto>

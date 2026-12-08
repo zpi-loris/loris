@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Loris.Automations.Actions.DeviceCall;
 using Loris.Automations.Actions.Example;
+using Loris.Automations.Actions.Http;
 
 namespace Loris.Automations.Actions;
 
