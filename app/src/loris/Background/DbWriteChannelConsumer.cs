@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using Loris.Channels;
+using Loris.Logging;
 using Loris.Messages.Database;
 
 namespace Loris.Background;
@@ -20,11 +21,15 @@ public class DbWriteChannelConsumer(
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            var deviceMessage = await _dbWriteChannelReader.ReadAsync(stoppingToken);
-
-            _logger.LogDebug("new db write Message received on db write channel");
-
-            await _dbWriteChannelHandler.HandleAsync(deviceMessage, stoppingToken);
+            try
+            {
+                var deviceMessage = await _dbWriteChannelReader.ReadAsync(stoppingToken);
+                await _dbWriteChannelHandler.HandleAsync(deviceMessage, stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) // Any other exception should not stop the app
+            {
+                _logger.BackgroundServiceExceptions(ex, nameof(DbWriteChannelConsumer));
+            }
         }
     }
 }

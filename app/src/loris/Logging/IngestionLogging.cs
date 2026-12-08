@@ -164,11 +164,15 @@ public static partial class IngestionLogging
 
     [LoggerMessage(
         EventId = 1016,
-        EventName = nameof(ConfirmedDownlinkWorkerException),
+        EventName = nameof(BackgroundServiceExceptions),
         Level = LogLevel.Error,
-        Message = "ConfirmedDownlinkWorker operation failed"
+        Message = "{background} operation failed"
     )]
-    public static partial void ConfirmedDownlinkWorkerException(this ILogger logger, Exception ex);
+    public static partial void BackgroundServiceExceptions(
+        this ILogger logger,
+        Exception ex,
+        string background
+    );
 
     [LoggerMessage(
         EventId = 1017,

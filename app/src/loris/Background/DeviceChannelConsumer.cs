@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using Loris.Channels;
+using Loris.Logging;
 using Loris.Messages.Device;
 
 namespace Loris.Background;
@@ -20,11 +21,15 @@ public class DeviceChannelConsumer(
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            var deviceMessage = await _deviceChannelReader.ReadAsync(stoppingToken);
-
-            _logger.LogDebug("new device Message received on device channel");
-
-            await _deviceChannelHandler.HandleAsync(deviceMessage, stoppingToken);
+            try
+            {
+                var deviceMessage = await _deviceChannelReader.ReadAsync(stoppingToken);
+                await _deviceChannelHandler.HandleAsync(deviceMessage, stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) // Any other exception should not stop the app
+            {
+                _logger.BackgroundServiceExceptions(ex, nameof(DeviceChannelConsumer));
+            }
         }
     }
 }

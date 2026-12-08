@@ -1,7 +1,7 @@
 using Chirpstack.Api;
 using Google.Protobuf;
 using Loris.Data;
-using Loris.Extensions;
+using Loris.Downlinks.Extensions;
 using Loris.Logging;
 using Loris.Models;
 using Loris.Protocol;

@@ -5,6 +5,7 @@ using Loris.Logging;
 using Loris.Messages.Database;
 using Loris.Messages.Event;
 using Loris.Results;
+using Loris.Results.Errors;
 
 namespace Loris.Channels;
 
@@ -45,14 +46,28 @@ public class EventChannelHandler(
             var results = new Dictionary<int, Result>(single.Actions.Count);
             foreach (var (key, action) in single.Actions)
             {
-                var result = await action(stoppingToken);
-                if (!result.IsSuccess)
+                Result result;
+                try
                 {
-                    _logger.AutomationActionFailed(single.AutomationId, single.Name, key, result);
+                    result = await action(stoppingToken);
+                    if (result.IsFailure)
+                    {
+                        _logger.AutomationActionFailed(
+                            single.AutomationId,
+                            single.Name,
+                            key,
+                            result
+                        );
+                    }
+                    else
+                    {
+                        _logger.AutomationActionSucceeded(single.AutomationId, single.Name, key);
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
-                    _logger.AutomationActionSucceeded(single.AutomationId, single.Name, key);
+                    _logger.AutomationActionException(ex, single.AutomationId, single.Name, key);
+                    result = Result.Failure(AutomationErrors.ActionFailed());
                 }
                 results.Add(key, result);
             }
