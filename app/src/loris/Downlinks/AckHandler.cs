@@ -1,6 +1,6 @@
 using Chirpstack.Api;
 using Loris.Data;
-using Loris.Extensions;
+using Loris.Downlinks.Extensions;
 using Loris.Logging;
 using Loris.Messages.Device;
 using Loris.Models;

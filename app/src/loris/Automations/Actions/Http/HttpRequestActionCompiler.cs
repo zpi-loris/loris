@@ -1,17 +1,17 @@
-using System.Net.Http.Headers;
 using System.Text.Json;
 using Loris.Results;
 using Loris.Results.Errors;
 using static System.Net.Mime.MediaTypeNames;
 
-namespace Loris.Automations.Actions.Example;
+namespace Loris.Automations.Actions.Http;
 
 public class HttpRequestActionCompiler(IHttpClientFactory clientFactory)
     : ActionCompilerBase<HttpRequestActionDto>
 {
     private readonly IHttpClientFactory _clientFactory = clientFactory;
 
-    public const string REQUEST_MESSAGE = "HttpRequestMessage";
+    private const string REQUEST_FACTORY = "HttpRequestMessage";
+    private const int REQUEST_TIMEOUT = 5;
 
     protected override async Task<BlockValidationResult> ValidateAsync(
         HttpRequestActionDto dto,
@@ -74,56 +74,121 @@ public class HttpRequestActionCompiler(IHttpClientFactory clientFactory)
 
         if (dto.Get is not null)
         {
-            httpRequestMessage.Method = HttpMethod.Get;
-            httpRequestMessage.RequestUri = new Uri(dto.Get);
+            return new Dictionary<string, object> { { REQUEST_FACTORY, FactoryMethodGet(dto) } };
         }
         else if (dto.Post is not null)
         {
-            httpRequestMessage.Method = HttpMethod.Post;
-            httpRequestMessage.RequestUri = new Uri(dto.Post);
-            AddBodyIfExists(dto, httpRequestMessage);
+            return new Dictionary<string, object> { { REQUEST_FACTORY, FactoryMethodPost(dto) } };
         }
         else if (dto.Put is not null)
         {
-            httpRequestMessage.Method = HttpMethod.Put;
-            httpRequestMessage.RequestUri = new Uri(dto.Put);
-            AddBodyIfExists(dto, httpRequestMessage);
+            return new Dictionary<string, object> { { REQUEST_FACTORY, FactoryMethodPut(dto) } };
         }
         else if (dto.Delete is not null)
         {
-            httpRequestMessage.Method = HttpMethod.Delete;
-            httpRequestMessage.RequestUri = new Uri(dto.Delete);
+            return new Dictionary<string, object> { { REQUEST_FACTORY, FactoryMethodDelete(dto) } };
         }
-        else if (dto.Patch is not null)
+        else
         {
-            httpRequestMessage.Method = HttpMethod.Patch;
-            httpRequestMessage.RequestUri = new Uri(dto.Patch);
-            AddBodyIfExists(dto, httpRequestMessage);
+            return new Dictionary<string, object> { { REQUEST_FACTORY, FactoryMethodPatch(dto) } };
         }
-
-        return new Dictionary<string, object> { { REQUEST_MESSAGE, httpRequestMessage } };
     }
 
     protected override ActionDelegate Compile(HttpRequestActionDto dto, LookupContext? lookup)
     {
-        var httpRequestMessage = lookup!.Get<HttpRequestMessage>(REQUEST_MESSAGE);
-        return CompileHttpRequest(httpRequestMessage, _clientFactory);
+        var factory = lookup!.Get<Func<HttpRequestMessage>>(REQUEST_FACTORY);
+        return CompileHttpRequest(factory, _clientFactory);
     }
 
     private static ActionDelegate CompileHttpRequest(
-        HttpRequestMessage request,
+        Func<HttpRequestMessage> requestMessageFactory,
         IHttpClientFactory factory
     ) =>
         async (token) =>
         {
             var client = factory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(REQUEST_TIMEOUT);
+
+            var request = requestMessageFactory();
+
             var response = await client.SendAsync(request, token);
             if (!response.IsSuccessStatusCode)
             {
-                return Result.Failure(ActionErrors.HttpRequestFailed(response.StatusCode));
+                return Result.Failure(AutomationErrors.HttpRequestFailed(response.StatusCode));
             }
             return Result.Success();
         };
+
+    private static Func<HttpRequestMessage> FactoryMethodGet(HttpRequestActionDto dto) =>
+        () =>
+        {
+            var httpRequestMessage = new HttpRequestMessage
+            {
+                Method = HttpMethod.Get,
+                RequestUri = new Uri(dto.Get!),
+            };
+            AddHeaders(dto, httpRequestMessage);
+            return httpRequestMessage;
+        };
+
+    private static Func<HttpRequestMessage> FactoryMethodPost(HttpRequestActionDto dto) =>
+        () =>
+        {
+            var httpRequestMessage = new HttpRequestMessage
+            {
+                Method = HttpMethod.Post,
+                RequestUri = new Uri(dto.Post!),
+            };
+            AddHeaders(dto, httpRequestMessage);
+            AddBodyIfExists(dto, httpRequestMessage);
+            return httpRequestMessage;
+        };
+
+    private static Func<HttpRequestMessage> FactoryMethodPut(HttpRequestActionDto dto) =>
+        () =>
+        {
+            var httpRequestMessage = new HttpRequestMessage
+            {
+                Method = HttpMethod.Put,
+                RequestUri = new Uri(dto.Put!),
+            };
+            AddHeaders(dto, httpRequestMessage);
+            AddBodyIfExists(dto, httpRequestMessage);
+            return httpRequestMessage;
+        };
+
+    private static Func<HttpRequestMessage> FactoryMethodDelete(HttpRequestActionDto dto) =>
+        () =>
+        {
+            var httpRequestMessage = new HttpRequestMessage
+            {
+                Method = HttpMethod.Delete,
+                RequestUri = new Uri(dto.Delete!),
+            };
+            AddHeaders(dto, httpRequestMessage);
+            return httpRequestMessage;
+        };
+
+    private static Func<HttpRequestMessage> FactoryMethodPatch(HttpRequestActionDto dto) =>
+        () =>
+        {
+            var httpRequestMessage = new HttpRequestMessage
+            {
+                Method = HttpMethod.Patch,
+                RequestUri = new Uri(dto.Patch!),
+            };
+            AddHeaders(dto, httpRequestMessage);
+            AddBodyIfExists(dto, httpRequestMessage);
+            return httpRequestMessage;
+        };
+
+    private static void AddHeaders(HttpRequestActionDto dto, HttpRequestMessage httpRequestMessage)
+    {
+        foreach (var header in dto.Headers ?? [])
+        {
+            httpRequestMessage.Headers.Add(header.Header, header.Value);
+        }
+    }
 
     private static void TryToAddHeaders(
         HttpRequestActionDto dto,

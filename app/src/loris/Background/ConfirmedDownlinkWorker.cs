@@ -26,7 +26,7 @@ public class ConfirmedDownlinkWorker(
             }
             catch (Exception ex) when (ex is not OperationCanceledException) // Any other exception should not stop the app
             {
-                _logger.ConfirmedDownlinkWorkerException(ex);
+                _logger.BackgroundServiceExceptions(ex, nameof(ConfirmedDownlinkWorker));
             }
         }
     }

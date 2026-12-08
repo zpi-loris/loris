@@ -1,7 +1,6 @@
 using System.Threading.Channels;
 using Loris.Channels;
-using Loris.Data;
-using Loris.Messages.Device;
+using Loris.Logging;
 using Loris.Messages.Event;
 
 namespace Loris.Background;
@@ -19,7 +18,7 @@ public sealed class EventChannelConsumer(
     private readonly ChannelReader<IEventMessage> _channelReader = channelReader;
     private readonly IEventChannelHandler _handler = handler;
 
-    private readonly int _concurrency = Environment.ProcessorCount / 2;
+    private readonly int _concurrency = Environment.ProcessorCount;
 
     // start <processor-count> channel handlers
     public Task StartAsync(CancellationToken cancellationToken)
@@ -60,8 +59,15 @@ public sealed class EventChannelConsumer(
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            var eventMessage = await _channelReader.ReadAsync(stoppingToken);
-            await _handler.HandleAsync(eventMessage, stoppingToken);
+            try
+            {
+                var eventMessage = await _channelReader.ReadAsync(stoppingToken);
+                await _handler.HandleAsync(eventMessage, stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) // Any other exception should not stop the app
+            {
+                _logger.BackgroundServiceExceptions(ex, nameof(EventChannelConsumer));
+            }
         }
     }
 }

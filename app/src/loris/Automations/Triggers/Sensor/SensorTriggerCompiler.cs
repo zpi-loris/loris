@@ -195,13 +195,18 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
     private static TriggerFilterDelegate CompileOnCrossedFilter(
         Models.Sensor sensor,
         SensorTriggerDto dto
-    ) =>
-        sensor.ValueType switch
+    )
+    {
+        return sensor.ValueType switch
         {
-            SensorValueType.Float => CrossedFilter(Convert.ToSingle(dto.Crossed), dto.TopBottom),
-            SensorValueType.Int => CrossedFilter((int)dto.Crossed!, dto.TopBottom),
+            SensorValueType.Float => CrossedFilter(
+                Convert.ToSingle(dto.Crossed),
+                dto.TopBottom ?? false
+            ),
+            SensorValueType.Int => CrossedFilter((int)dto.Crossed!, dto.TopBottom ?? false),
             _ => static (_) => false,
         };
+    }
 
     private static TriggerFilterDelegate CrossedFilter(float threshold, bool topBottom) =>
         (ival) =>
@@ -257,10 +262,10 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
     ) =>
         sensor.ValueType switch
         {
-            SensorValueType.Float => ValueFilter(Convert.ToSingle(dto.Value), dto.Changed),
-            SensorValueType.Int => ValueFilter((int)dto.Value!, dto.Changed),
-            SensorValueType.Bool => ValueFilter((bool)dto.Value!, dto.Changed),
-            SensorValueType.Text => ValueFilter((string)dto.Value!, dto.Changed),
+            SensorValueType.Float => ValueFilter(Convert.ToSingle(dto.Value), dto.Changed ?? false),
+            SensorValueType.Int => ValueFilter((int)dto.Value!, dto.Changed ?? false),
+            SensorValueType.Bool => ValueFilter((bool)dto.Value!, dto.Changed ?? false),
+            SensorValueType.Text => ValueFilter((string)dto.Value!, dto.Changed ?? false),
             _ => static (_) => false,
         };
 
@@ -372,23 +377,29 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
             (SensorValueType.Float, { } above, { } below) => LimitAboveBelowFilter(
                 Convert.ToSingle(above),
                 Convert.ToSingle(below),
-                dto.Changed
+                dto.Changed ?? false
             ),
             (SensorValueType.Float, { } above, null) => LimitAboveFilter(
                 Convert.ToSingle(above),
-                dto.Changed
+                dto.Changed ?? false
             ),
             (SensorValueType.Float, null, { } below) => LimitBelowFilter(
                 Convert.ToSingle(below),
-                dto.Changed
+                dto.Changed ?? false
             ),
             (SensorValueType.Int, { } above, { } below) => LimitAboveBelowFilter(
                 (int)above,
                 (int)below,
-                dto.Changed
+                dto.Changed ?? false
             ),
-            (SensorValueType.Int, { } above, null) => LimitAboveFilter((int)above, dto.Changed),
-            (SensorValueType.Int, null, { } below) => LimitBelowFilter((int)below, dto.Changed),
+            (SensorValueType.Int, { } above, null) => LimitAboveFilter(
+                (int)above,
+                dto.Changed ?? false
+            ),
+            (SensorValueType.Int, null, { } below) => LimitBelowFilter(
+                (int)below,
+                dto.Changed ?? false
+            ),
             _ => static (_) => false,
         };
 
@@ -488,10 +499,10 @@ public class SensorTriggerCompiler(IDbContextFactory<LorisDbContext> ctxFactory)
     ) =>
         sensor.ValueType switch
         {
-            SensorValueType.Float => NewFloatFilter(dto.Changed),
-            SensorValueType.Int => NewIntFilter(dto.Changed),
-            SensorValueType.Bool => NewBoolFilter(dto.Changed),
-            SensorValueType.Text => NewStringFilter(dto.Changed),
+            SensorValueType.Float => NewFloatFilter(dto.Changed ?? false),
+            SensorValueType.Int => NewIntFilter(dto.Changed ?? false),
+            SensorValueType.Bool => NewBoolFilter(dto.Changed ?? false),
+            SensorValueType.Text => NewStringFilter(dto.Changed ?? false),
             _ => static (_) => false,
         };
 

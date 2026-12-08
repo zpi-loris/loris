@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Loris.Automations.Actions.Example;
+namespace Loris.Automations.Actions.Http;
 
 public record HttpRequestActionDto : IActionDto
 {

@@ -6,7 +6,7 @@ using Loris.Protocol;
 using Loris.Results;
 using Loris.Results.Errors;
 
-namespace Loris.Extensions;
+namespace Loris.Downlinks.Extensions;
 
 public static class ChirpstackDeviceServiceClientExtensions
 {

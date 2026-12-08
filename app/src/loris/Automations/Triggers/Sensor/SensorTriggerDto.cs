@@ -7,14 +7,14 @@ namespace Loris.Automations.Triggers.Sensor;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public record SensorTriggerDto : SensorBlockBase, ITriggerDto
 {
-    public bool Changed { get; init; } = false;
+    public bool? Changed { get; init; }
 
     // SENSOR CROSSED
     [JsonOneOfTypes(typeof(int), typeof(float))]
     public object? Crossed { get; init; }
 
     [JsonPropertyName("top-bottom")]
-    public bool TopBottom { get; init; } = false;
+    public bool? TopBottom { get; init; }
 
     // SENSOR CHANGED ABOVE
     [JsonOneOfTypes(typeof(int), typeof(float))]

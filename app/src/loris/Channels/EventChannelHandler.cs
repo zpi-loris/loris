@@ -1,10 +1,12 @@
 using System.Threading.Channels;
 using Loris.Automations;
+using Loris.Automations.Actions;
 using Loris.Data;
 using Loris.Logging;
 using Loris.Messages.Database;
 using Loris.Messages.Event;
 using Loris.Results;
+using Loris.Results.Errors;
 
 namespace Loris.Channels;
 
@@ -42,21 +44,43 @@ public class EventChannelHandler(
 
             _logger.AutomationConditionsMet(single.AutomationId, single.Name);
 
-            var results = new Dictionary<int, Result>(single.Actions.Count);
-            foreach (var (key, action) in single.Actions)
-            {
-                var result = await action(stoppingToken);
-                if (!result.IsSuccess)
-                {
-                    _logger.AutomationActionFailed(single.AutomationId, single.Name, key, result);
-                }
-                else
-                {
-                    _logger.AutomationActionSucceeded(single.AutomationId, single.Name, key);
-                }
-                results.Add(key, result);
-            }
+            var tasks = single.Actions.Select(actionKeyValue =>
+                InvokeAction(actionKeyValue, single, stoppingToken)
+            );
+            var results = (await Task.WhenAll(tasks)).ToDictionary();
             await SaveAutomationLogs(single, keyMetList, results);
+        }
+    }
+
+    private async Task<KeyValuePair<int, Result>> InvokeAction(
+        KeyValuePair<int, ActionDelegate> actionKeyValue,
+        CompiledAutomation automation,
+        CancellationToken stoppingToken
+    )
+    {
+        var (key, action) = actionKeyValue;
+        try
+        {
+            var result = await action(stoppingToken);
+            if (result.IsFailure)
+            {
+                _logger.AutomationActionFailed(
+                    automation.AutomationId,
+                    automation.Name,
+                    key,
+                    result
+                );
+            }
+            else
+            {
+                _logger.AutomationActionSucceeded(automation.AutomationId, automation.Name, key);
+            }
+            return KeyValuePair.Create(key, result);
+        }
+        catch (Exception ex)
+        {
+            _logger.AutomationActionException(ex, automation.AutomationId, automation.Name, key);
+            return KeyValuePair.Create(key, Result.Failure(AutomationErrors.ActionFailed()));
         }
     }
 
