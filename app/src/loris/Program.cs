@@ -1,4 +1,5 @@
 using Loris.Auth;
+using Loris.Automations;
 using Loris.Background;
 using Loris.Channels;
 using Loris.Config;
@@ -61,13 +62,14 @@ builder.Services.AddSingleton<IDbWriteChannelHandler, DbWriteChannelHandler>();
 builder.Services.AddSingleton<IEventChannelHandler, EventChannelHandler>();
 builder.Services.AddSingleton<IAckChannelHandler, AckChannelHandler>();
 
-// Register all custom automations blocks compilers
+// Automation Engine
 builder.Services.AddConfigAutomationsCompilers();
+builder.Services.AddTransient<IAutomationPipeline, AutomationPipeline>();
 
 // add httpClientFactory for automations
 builder.Services.AddHttpClient();
 
-// Services for controller
+// Services
 builder.Services.AddTransient<IChirpstackService, ChirpstackService>();
 builder.Services.AddTransient<IAutomationService, AutomationService>();
 builder.Services.AddTransient<IDeviceService, DeviceService>();

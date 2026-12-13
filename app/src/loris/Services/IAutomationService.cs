@@ -18,14 +18,8 @@ public interface IAutomationService
     /// <param name="rules">
     /// The list of automation rules (DTO) to be applied.
     /// </param>
-    /// <param name="startup">
-    /// A boolean flag indicating whether the method is being called during the startup of the system.<br/>
-    /// If set to true, the method may alter the behavior, like skipping the save and replacing of the rules in the database,<br/>
-    /// and only applying them to the system.
-    /// </param>
     public Task<IReadOnlyList<AutomationError>> ApplyAsync(
         IReadOnlyList<AutomationDto> rules,
-        bool startup = false,
         CancellationToken cancellationToken = default
     );
 
