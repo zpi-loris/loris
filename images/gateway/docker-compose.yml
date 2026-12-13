@@ -23,7 +23,9 @@ services:
       - "${I2C_GID:-987}"
       - "${SPI_GID:-989}"
     depends_on:
-      - init-ipc-permissions
+      init-ipc-permissions:
+        condition: service_completed_successfully
+
   mqtt-forwarder:
     build:
       context: ./mqtt_forwarder/
